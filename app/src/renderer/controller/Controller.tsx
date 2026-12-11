@@ -17,6 +17,7 @@ import type { Translate } from "../i18n";
 import type { Language, PadInput } from "../state/store";
 import { Icon } from "../ui/Icon";
 import { Keycaps } from "../ui/Keycaps";
+import { type ChipSwap, useChipSwap } from "./chip-swap";
 import { calloutOf, stickPress } from "./control-callout";
 import {
   type Callout,
@@ -59,6 +60,13 @@ interface ControllerProps {
   onMenuControl?: (control: string) => void;
   /** What each chip shows; computed from the profile draft by ControllerWorkspace. */
   chips?: Record<string, ChipInfo>;
+  /**
+   * Whether a chip can be dragged onto another and be a drop target (the swap
+   * of two keys). Both this and onSwapControls turn dragging on.
+   */
+  canSwap?: (control: string) => boolean;
+  /** A chip was dropped on another: swap what the two keys do. */
+  onSwapControls?: (from: string, to: string) => void;
   /** Show the bottom hint (only while no drawer or editor notice is open). */
   hint?: boolean;
   /** The function key (ADR-0012), whose chip is only a tag; Menu by default. */
@@ -304,6 +312,7 @@ function Chip({
   strength,
   selected,
   language,
+  swap,
   onSelect,
   onMenu,
 }: {
@@ -314,6 +323,7 @@ function Chip({
   strength: number;
   selected: boolean;
   language: Language;
+  swap: ChipSwap;
   onSelect?: (control: string) => void;
   onMenu?: (control: string) => void;
 }) {
@@ -356,17 +366,22 @@ function Chip({
         </span>
       </div>
     );
+  const { style: dragStyle, ...dragProps } = swap.props(callout.control);
   return (
     <button
       type="button"
       className="stage-chip"
       {...position}
+      {...dragProps}
+      style={{ ...position.style, ...dragStyle }}
       data-missing={chip.missing || undefined}
       data-inherited={chip.inherited || undefined}
       aria-label={name}
       aria-pressed={selected}
       title={notes.length ? `${name}\n${notes.join(" · ")}` : name}
-      onClick={() => onSelect?.(callout.control)}
+      onClick={() => {
+        if (!swap.eatClick()) onSelect?.(callout.control);
+      }}
       onContextMenu={(event) => {
         // The drawer's key menu replaces the browser menu (also Shift+F10).
         event.preventDefault();
@@ -406,6 +421,7 @@ function StickChip({
   input,
   selectedControl,
   language,
+  swap,
   onSelect,
   onMenu,
 }: {
@@ -417,6 +433,7 @@ function StickChip({
   input?: PadInput;
   selectedControl?: string;
   language: Language;
+  swap: ChipSwap;
   onSelect?: (control: string) => void;
   onMenu?: (control: string) => void;
 }) {
@@ -469,6 +486,7 @@ function StickChip({
       {cells.map((cell) => {
         const name = `${cell.prefix} ${cell.word} · ${cell.chip.title}`;
         const notes = chipNotes(cell.chip, language);
+        const dragProps = swap.props(cell.control);
         return (
           <button
             key={cell.control}
@@ -484,7 +502,10 @@ function StickChip({
             aria-label={name}
             aria-pressed={selectedControl === cell.control}
             title={notes.length ? `${name}\n${notes.join(" · ")}` : name}
-            onClick={() => onSelect?.(cell.control)}
+            {...dragProps}
+            onClick={() => {
+              if (!swap.eatClick()) onSelect?.(cell.control);
+            }}
             onContextMenu={(event) => {
               // The movement opens the stick's parameter menu, the press the
               // key's actions: the drawer of the selected cell decides.
@@ -520,9 +541,13 @@ export function Controller({
   chips,
   hint = false,
   functionKey = defaultFunctionKey,
+  canSwap,
+  onSwapControls,
   createScene,
 }: ControllerProps) {
   const stageHost = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLFieldSetElement>(null);
+  const swap = useChipSwap(root, canSwap, onSwapControls);
   const callouts = useRef<SVGSVGElement>(null);
   const scene = useRef<ReturnType<typeof createControllerScene> | undefined>(
     undefined,
@@ -650,12 +675,14 @@ export function Controller({
   }, [arrangedHere]);
   return (
     <fieldset
+      ref={root}
       className="controller-3d"
       aria-label={`${info.name} · ${t("controller")}`}
       aria-describedby={hintId}
       data-renderer={renderer}
       data-arranged={arrangedHere || undefined}
       data-selected-control={selectedControl}
+      data-swapping={swap.swapping || undefined}
     >
       <div ref={stageHost} className="stage-host">
         <svg
@@ -706,6 +733,7 @@ export function Controller({
                   input={input}
                   selectedControl={selectedControl}
                   language={language}
+                  swap={swap}
                   onSelect={onSelectControl}
                   onMenu={onMenuControl}
                 />
@@ -728,6 +756,7 @@ export function Controller({
                 strength={strength}
                 selected={selectedControl === callout.control}
                 language={language}
+                swap={swap}
                 onSelect={onSelectControl}
                 onMenu={onMenuControl}
               />

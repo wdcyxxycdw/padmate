@@ -61,6 +61,18 @@ The “Key actions” menu next to the title has these items:
 - “Copy this key's settings” and “Paste…”: copy all settings of one key to another key. Pasting replaces the target key's current settings, so padmate asks first.
 - “Clear this key…”: remove all mappings and the shown text of the key. The name stays.
 
+## Swapping two keys
+
+Drag the tag of one key onto the tag of another and let go: the two keys swap their settings. Shortcuts, hold, double tap, the shown text, haptic and timing all go with them. If one of the keys has no settings yet, the other key's settings move over and the original key becomes “Not set”. If neither has settings, nothing happens.
+
+- Press a tag and move it a short way to start a drag; a plain click still opens the key drawer. While you drag, the tags you can drop on light up, and the one under the pointer stands out more. Let go anywhere else, or press Esc, to cancel.
+- Under “Normal” the swap is of the normal settings; under “Hold function key” it is of the set used while you hold the function key. A key shown in gray takes its settings from “Normal” and does not swap with them: drag a gray key onto another key and the other key's setting in this set moves to the gray one.
+- A trigger swaps only its settings as a button; its response curve, trigger point and the like stay. A stick press can be swapped, a stick's “Move” cannot.
+- The function key, the Xbox button and keys marked “Handled by a script” can be neither dragged nor dropped on. When the profile has handwritten content that the UI cannot edit, the whole page cannot be dragged.
+- A swap is one step: press Ctrl+Z and both keys are restored together.
+
+There is no keyboard way to swap; with the keyboard, open the key drawers and change them one by one.
+
 ## Changes apply at once
 
 There is no save button. Every change is saved and applies at once.
