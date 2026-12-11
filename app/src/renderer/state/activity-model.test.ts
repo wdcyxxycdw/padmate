@@ -228,6 +228,14 @@ var reasonNames = [...]string{
     expect(say({ reason: "function", control: "back", edge: "up" })).toBe(
       "功能键松开，其他键恢复平时的一套",
     );
+    expect(say({ reason: "sticky", control: "back", edge: "up" })).toBe(
+      "点了一下功能键：下一个键用另一套",
+    );
+    expect(say({ reason: "sticky", control: "back", edge: "none" })).toBe(
+      "点了功能键后没有按别的键，恢复平时的一套",
+    );
+    expect(noAction(row({ reason: "sticky", edge: "up" }))).toBe(false);
+    expect(noAction(row({ reason: "sticky", edge: "none" }))).toBe(false);
     expect(say({ reason: "script", gesture: "tap" })).toBe("脚本处理了这个键");
     expect(say({ reason: "release", edge: "up" })).toBe("松开，放开了按住的键");
   });
@@ -242,6 +250,12 @@ var reasonNames = [...]string{
       say({ reason: "unbound", binding: "/x" }, { waiting: ["release"] }),
     ).toBe(
       "Nothing happens on press; the action waits for release, hold or repeated taps.",
+    );
+    expect(say({ reason: "sticky", edge: "up" })).toBe(
+      "Function key tapped: the next key uses its alternate set.",
+    );
+    expect(say({ reason: "sticky", edge: "none" })).toBe(
+      "No key followed the function key tap; keys are back to normal.",
     );
     expect(say({ reason: "script" })).toBe("A script handled this key.");
   });

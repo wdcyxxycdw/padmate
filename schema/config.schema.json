@@ -220,6 +220,20 @@
           "x-go-type": "string",
           "x-go-field": "FunctionKey"
         },
+        "functionKeySticky": {
+          "description": "Sticky function key of this controller: when it is true, tapping the function key (pressing and releasing it with no other control pressed in between, however long it was held) makes the next control that is pressed use the profile's functionSet, as if the function key were held. That one press, with every gesture it starts, is the only one: the controller is back to normal when it is pressed. Tapping the function key again cancels, and so does the time of functionKeyStickyMs running out after the release. Holding the function key works as ever. guide and a stick that is moved or released do not use it up. It is false when it is left out. Applies at once.",
+          "type": "boolean",
+          "x-go-type": "bool",
+          "x-go-field": "FunctionKeySticky"
+        },
+        "functionKeyStickyMs": {
+          "description": "How long the sticky function key waits for the next control after it is released, in milliseconds. It is 2000 when it is left out. Only read while functionKeySticky is true. Applies at once.",
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 10000,
+          "x-go-type": "int",
+          "x-go-field": "FunctionKeyStickyMs"
+        },
         "feedback": {
           "description": "The feedback switches of this controller (ADR-0015, ADR-0017). Each switch is on unless it is false; a switch that is left out takes the retired top-level feedback, then on. Applies at once.",
           "$ref": "#/$defs/feedback",

@@ -33,6 +33,15 @@ func TestSetPadSettings(t *testing.T) {
 		{"takes out the function key, the entry stays", `{"schemaVersion":0,"devices":{"K1":{"functionKey":"back","ignored":true},"K2":{}}}`, "K1",
 			PadChange{SetFunctionKey: true},
 			`{"schemaVersion":0,"devices":{"K1":{"ignored":true},"K2":{}}}`},
+		{"sticky function key on", `{"schemaVersion":0,"devices":{"K1":{"functionKey":"back"}}}`, "K1",
+			PadChange{SetFunctionKeySticky: true, FunctionKeySticky: true},
+			`{"schemaVersion":0,"devices":{"K1":{"functionKey":"back","functionKeySticky":true}}}`},
+		{"sticky function key off takes the member out, its time stays", `{"schemaVersion":0,"devices":{"K1":{"functionKeySticky":true,"functionKeyStickyMs":3000}}}`, "K1",
+			PadChange{SetFunctionKeySticky: true},
+			`{"schemaVersion":0,"devices":{"K1":{"functionKeyStickyMs":3000}}}`},
+		{"sticky function key off leaves no empty entry", `{"schemaVersion":0,"devices":{"K1":{"functionKeySticky":true}}}`, "K1",
+			PadChange{SetFunctionKeySticky: true},
+			`{"schemaVersion":0}`},
 		{"feedback", `{"schemaVersion":0}`, "K1",
 			PadChange{SetFeedback: true, Feedback: &FeedbackOverrides{Rumble: &f, Led: &on, LowBattery: &f}},
 			`{"schemaVersion":0,"devices":{"K1":{"feedback":{"rumble":false,"led":true,"lowBattery":false}}}}`},
@@ -126,14 +135,14 @@ func TestSetPadSettingsResolves(t *testing.T) {
 
 func FuzzSetPadSettings(f *testing.F) {
 	for _, seed := range []string{
-		`{"schemaVersion":0}`, `{"schemaVersion":0,"devices":{"K":{"functionKey":"back"}}}`, `{"schemaVersion":0,"devices":{"K":5}}`,
+		`{"schemaVersion":0}`, `{"schemaVersion":0,"devices":{"K":{"functionKey":"back","functionKeySticky":true,"functionKeyStickyMs":500}}}`, `{"schemaVersion":0,"devices":{"K":5}}`,
 		`{"schemaVersion":0,"functionKey":"back","feedback":{"rumble":false},"safety":{"panic":{"standard":{"buttons":["back","start"],"holdMs":2000}}}}`,
 		"\uFEFF{\"schemaVersion\":0}", `{`, ``,
 	} {
 		f.Add([]byte(seed))
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {
-		change := PadChange{SetFunctionKey: true, FunctionKey: "back", SetFeedback: true, Feedback: &FeedbackOverrides{Rumble: new(bool)}, SetPanic: true, Panic: &PanicCombo{Buttons: []string{"back", "start"}, HoldMs: 500}}
+		change := PadChange{SetFunctionKey: true, FunctionKey: "back", SetFunctionKeySticky: true, FunctionKeySticky: true, SetFeedback: true, Feedback: &FeedbackOverrides{Rumble: new(bool)}, SetPanic: true, Panic: &PanicCombo{Buttons: []string{"back", "start"}, HoldMs: 500}}
 		before, bds := ParseConfig(data)
 		out, err := SetPadSettings(data, "030000005e040000130b000000000000", change)
 		if err != nil {

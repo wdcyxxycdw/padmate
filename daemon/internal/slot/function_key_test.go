@@ -71,6 +71,9 @@ func newFnHarness(t *testing.T) *fnHarness {
 		FunctionKey: func(key string, info input.DeviceInfo) control.Control {
 			return h.cfg.Load().PadSettings(key, input.FamilyOf(info)).FunctionKey
 		},
+		FunctionKeySticky: func(key string, info input.DeviceInfo) time.Duration {
+			return h.cfg.Load().PadSettings(key, input.FamilyOf(info)).FunctionKeySticky
+		},
 		OnFunctionKey: func(key string, prog *engine.Program) {
 			h.switched = append(h.switched, key+":"+prog.FunctionKey().String())
 		},

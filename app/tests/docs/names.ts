@@ -39,6 +39,7 @@ export const names: Name[] = [
   ["平时", "Normal"],
   ["功能键", "Function key"],
   ["按住功能键", "Hold function key"],
+  ["功能键粘滞", "Sticky function key"],
   ["按键操作", "Key actions"],
   ["清除这一套里的设置", "Clear in this set"],
   // A profile for a painting app.

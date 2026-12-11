@@ -70,8 +70,22 @@ describe("controller settings handlers", () => {
     ]);
   });
 
+  it("passes the sticky function key as a boolean or null", async () => {
+    const { call, handlers } = fixture();
+    await handlers.padsSet.run({ key: pad.key, functionKeySticky: true });
+    await handlers.padsSet.run({ key: pad.key, functionKeySticky: null });
+    expect(call.mock.calls).toEqual([
+      ["pads.set", { key: pad.key, functionKeySticky: true }],
+      ["pads.set", { key: pad.key, functionKeySticky: null }],
+    ]);
+  });
+
   it.each([
     ["no object", "x"],
+    [
+      "a sticky function key that is no boolean",
+      { key: "k", functionKeySticky: 1 },
+    ],
     ["no key", {}],
     ["an empty key", { key: "" }],
     ["a control that is no function key", { key: "k", functionKey: "guide" }],

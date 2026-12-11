@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "name": "function-sticky",
+  "layers": {
+    "base": {
+      "south": {"press": {"type": "keys", "keys": "A", "mode": "tap"}},
+      "east": {"press": {"type": "keys", "keys": "B", "mode": "tap"}},
+      "north": {"press": {"type": "keys", "keys": "F7", "mode": "tap"}}
+    }
+  },
+  "functionSet": {
+    "south": {"press": {"type": "keys", "keys": "F1", "mode": "tap"}},
+    "east": {"press": {"type": "keys", "keys": "F2", "mode": "tap"}},
+    "north": {"tap": {"type": "keys", "keys": "F5"}, "doubleTap": {"type": "keys", "keys": "F6"}}
+  }
+}

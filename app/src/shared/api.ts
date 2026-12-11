@@ -229,6 +229,8 @@ export interface SlotState {
   layers: { base: string; overlays: string[]; color: string };
   latches: string[];
   mode: number;
+  /** A sticky function key was tapped: the next key uses the function set. */
+  functionPending?: boolean;
   /**
    * What each control of the current layer does, while a button bound to the
    * key hints action is held; absent otherwise. Main reads it for the
@@ -546,6 +548,8 @@ export interface ProfileExplanation {
     layers: LayerExplanation[];
     /** The function key is held on the slot now; false for a library profile. */
     functionHeld: boolean;
+    /** A sticky function key was tapped and the next key will use the set. */
+    functionPending: boolean;
     functionSet: FunctionSetExplanation;
   }[];
 }

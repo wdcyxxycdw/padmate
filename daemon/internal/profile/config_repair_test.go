@@ -110,6 +110,18 @@ func TestRepairConfigKeepsValidMembers(t *testing.T) {
 		want:    `{"schemaVersion":0,"functionKey":"guide"}`,
 		members: nil,
 	}, {
+		// The sticky function key time out of range goes alone, so the
+		// default applies; the switch beside it stays.
+		name:    "sticky function key time",
+		data:    `{"schemaVersion":0,"devices":{"k":{"functionKeySticky":true,"functionKeyStickyMs":50}}}`,
+		want:    `{"schemaVersion":0,"devices":{"k":{"functionKeySticky":true}}}`,
+		members: []string{"/devices/k/functionKeyStickyMs"},
+	}, {
+		name:    "sticky function key of another type",
+		data:    `{"schemaVersion":0,"devices":{"k":{"functionKeySticky":"yes","functionKeyStickyMs":500}}}`,
+		want:    `{"schemaVersion":0,"devices":{"k":{"functionKeyStickyMs":500}}}`,
+		members: []string{"/devices/k/functionKeySticky"},
+	}, {
 		name:    "timing",
 		data:    `{"schemaVersion":0,"timing":{"holdMs":-1,"multiTapMs":250,"tapPressMs":"20"}}`,
 		want:    `{"schemaVersion":0,"timing":{"multiTapMs":250}}`,

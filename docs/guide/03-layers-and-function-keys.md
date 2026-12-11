@@ -33,6 +33,16 @@ On the “Mapping” page, the set for “Hold function key” uses the function
 
 If `%APPDATA%\padmate\config.json` still has a global function key, feedback setting or emergency pause, a controller with no settings of its own uses them. The global function key applies only to Xbox, PlayStation, Switch Pro and similar controllers, and a Joy-Con uses its own default; the global feedback applies to every controller; the global emergency pause combination is taken by the kind of controller. The first time you change anything in “Controllers”, padmate first writes these values under every controller it remembers and then removes them from the settings file, so every controller behaves as before. A controller that is not on record uses the default of its kind.
 
+### Sticky function key
+
+When you use the controller with one hand, it is hard to hold the function key and press another key at the same time. With “Sticky function key” on, you do not have to hold it:
+
+1. Click “Settings”. In “General”, find the row “Controllers” and click “Open”. Under the controller, turn on “Sticky function key”. It is off by default and applies to that controller only.
+2. Tap the function key and let go.
+3. The next key you press uses the function key's set of settings, long presses and double taps included. After that press, the other keys are back to their normal settings.
+
+If you press no other key within 2 seconds of the tap, the normal settings return by themselves. To give up halfway, tap the function key again. Holding the function key works as before: if you press another key while holding it, nothing waits after you let go. While it waits, the key hints on the controller also show the function key's set.
+
 ### Why the Xbox button cannot be used
 
 The Xbox button in the middle (the PS button on a PlayStation controller, Home on a Switch controller) cannot be the function key and cannot have a shortcut, and the controller picture has no tag for it. Other programs, and the controller itself, already use it:

@@ -2,6 +2,7 @@ package slot
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/wdcyxxycdw/padmate/daemon/internal/clock"
 	"github.com/wdcyxxycdw/padmate/daemon/internal/control"
@@ -28,6 +29,19 @@ func (s *Slot) functionKeyOf() control.Control {
 		info = *s.info
 	}
 	return s.functionKey(s.deviceKey, info)
+}
+
+// functionStickyOf asks Config.FunctionKeySticky for the sticky function key
+// time of the slot's controller, 0 (off) when the Config has no such function.
+func (s *Slot) functionStickyOf() time.Duration {
+	if s.functionSticky == nil {
+		return 0
+	}
+	var info input.DeviceInfo
+	if s.info != nil {
+		info = *s.info
+	}
+	return s.functionSticky(s.deviceKey, info)
 }
 
 // programFor returns the Program the engine runs for the profile's Program
@@ -67,6 +81,10 @@ func (s *Slot) RefreshFunctionKey() { s.applyFunctionKey(s.clk.Now(), false) }
 // went: the layers are not saved before, since the engine's were just reset, and
 // not restored after, which the caller does.
 func (s *Slot) applyFunctionKey(now clock.Time, attach bool) {
+	// The sticky function key is its own setting: a change, such as switching
+	// it off, clears a pending function set at once and nothing else
+	// (engine.SetFunctionKeySticky); the same value does nothing.
+	s.eng.SetFunctionKeySticky(now, s.functionStickyOf())
 	if s.functionKey == nil {
 		return
 	}

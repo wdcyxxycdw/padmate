@@ -115,8 +115,11 @@ type rpcPad struct {
 	// joyconPair or unknown.
 	Family      string            `json:"family"`
 	FunctionKey rpcPadFunctionKey `json:"functionKey"`
-	Feedback    rpcPadFeedback    `json:"feedback"`
-	Panic       rpcPadPanic       `json:"panic"`
+	// FunctionKeySticky is the effective value of devices.<key>.functionKeySticky:
+	// a tap of the function key keeps the function set for the next control.
+	FunctionKeySticky bool           `json:"functionKeySticky"`
+	Feedback          rpcPadFeedback `json:"feedback"`
+	Panic             rpcPadPanic    `json:"panic"`
 }
 
 type rpcPadLegacy struct {
@@ -269,6 +272,7 @@ func padView(cfg *profile.Config, p knownPad) rpcPad {
 		Default: keys.Default.String(), Options: []rpcPadOption{}, Stored: dev.FunctionKey,
 		Effective: s.FunctionKey.String(), Source: s.FunctionKeySource.String(),
 	}
+	out.FunctionKeySticky = s.FunctionKeySticky > 0
 	for _, c := range keys.Options {
 		out.FunctionKey.Options = append(out.FunctionKey.Options, rpcPadOption{Control: c.String(), Label: padLabel(p.info, s.Family, c)})
 	}
@@ -366,8 +370,10 @@ func (r *liveRun) rpcPadsSet(ctx context.Context, req *jrpc2.Request) (any, erro
 		Key         string         `json:"key"`
 		Revision    *string        `json:"revision"`
 		FunctionKey optionalMember `json:"functionKey"`
-		Feedback    optionalMember `json:"feedback"`
-		Panic       optionalMember `json:"panic"`
+		// FunctionKeySticky is a boolean; null and false take the member out.
+		FunctionKeySticky optionalMember `json:"functionKeySticky"`
+		Feedback          optionalMember `json:"feedback"`
+		Panic             optionalMember `json:"panic"`
 	}
 	if err := req.UnmarshalParams(jrpc2.StrictFields(&p)); err != nil {
 		return nil, err
@@ -425,6 +431,14 @@ func (r *liveRun) rpcPadsSet(ctx context.Context, req *jrpc2.Request) (any, erro
 			change.FunctionKey = name
 		}
 	}
+	if p.FunctionKeySticky != nil {
+		change.SetFunctionKeySticky = true
+		if !isNull(p.FunctionKeySticky) {
+			if err := strictJSON(p.FunctionKeySticky, &change.FunctionKeySticky); err != nil {
+				return nil, invalidParams("functionKeySticky must be a boolean or null")
+			}
+		}
+	}
 	if p.Feedback != nil {
 		change.SetFeedback = true
 		if !isNull(p.Feedback) {
@@ -460,7 +474,7 @@ func (r *liveRun) rpcPadsSet(ctx context.Context, req *jrpc2.Request) (any, erro
 			return nil, libraryRPCError(err)
 		}
 	}
-	r.log.Info("controller settings saved", "device", p.Key, "family", family.String(), "functionKey", change.SetFunctionKey, "feedback", change.SetFeedback, "panic", change.SetPanic)
+	r.log.Info("controller settings saved", "device", p.Key, "family", family.String(), "functionKey", change.SetFunctionKey, "functionKeySticky", change.SetFunctionKeySticky, "feedback", change.SetFeedback, "panic", change.SetPanic)
 	return rpcPadSet{rpcSaved: saved, Pad: padView(next, *target)}, nil
 }
 

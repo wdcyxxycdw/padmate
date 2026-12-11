@@ -37,7 +37,7 @@ Click “Restore default” and that controller goes back to the factory combina
 
 ## Feedback for each controller
 
-On the “Settings” page, in “Controllers”, each controller also has “Feedback” under it, with four switches, all on by default. Each controller has its own; turning off the rumble of one does not affect the others.
+On the “Settings” page, in “Controllers”, each controller also has “Feedback” under it, with four switches, all on by default. The “Sticky function key” switch is here too; see [Layers and the function key](03-layers-and-function-keys.md). Each controller has its own; turning off the rumble of one does not affect the others.
 
 - “Rumble”: all rumble, including the “Haptic” of a key and the rumble a script sends.
 - “Lights”: the light colors that follow the layer on the controller, and the colors a script sets.

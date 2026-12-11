@@ -42,6 +42,10 @@ describe("pads.list", () => {
     ["pads that are no array", { ...list, pads: {} }],
     ["no legacy marks", { ...list, legacy: undefined }],
     [
+      "a sticky function key that is no boolean",
+      { ...list, pads: [{ ...pad, functionKeySticky: "yes" }] },
+    ],
+    [
       "a family it does not know",
       { ...list, pads: [{ ...pad, family: "gamecube" }] },
     ],

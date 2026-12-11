@@ -351,3 +351,136 @@ func TestExplainShowsEachControllersFunctionKey(t *testing.T) {
 		t.Errorf("library profile: %+v", lib)
 	}
 }
+
+// TestPadsSetFunctionKeyStickyAppliesToThatControllerOnly: the sticky function
+// key of a controller is its own and applies at once. With it on for the Xbox
+// pad, a tap of start leaves the function set pending (the slot's status and
+// profiles.explain say so, and explain reads the set as held); the next south is
+// F1 and ends it. With it off, a tap leaves nothing, and turning it off ends a
+// pending set at once. The Joy-Con, which never had it, is not touched.
+func TestPadsSetFunctionKeyStickyAppliesToThatControllerOnly(t *testing.T) {
+	tl, src, c := startPadLive(t, `{"schemaVersion":0}`)
+	pending := func(i int) bool {
+		t.Helper()
+		var st rpcStatus
+		if err := c.call("status.get", nil, &st); err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range st.Slots {
+			if int(s.Index) == i {
+				return s.FunctionPending
+			}
+		}
+		t.Fatalf("no slot %d", i)
+		return false
+	}
+	explainSet := func() rpcSlotExplanation {
+		t.Helper()
+		var res rpcExplanation
+		if err := c.call("profiles.explain", map[string]any{"device": "1", "control": "south"}, &res); err != nil {
+			t.Fatal(err)
+		}
+		return res.Slots[0]
+	}
+	tap := func(dev input.DeviceID, name string) {
+		edge(src, dev, name, true)
+		edge(src, dev, name, false)
+		tl.sync()
+	}
+	if got := c.pad(padXboxKey); got.FunctionKeySticky {
+		t.Fatal("the sticky function key is on by default")
+	}
+	tap(1, "start")
+	if pending(0) {
+		t.Fatal("a tap of the function key is pending with the setting off")
+	}
+
+	var res rpcPadSet
+	if err := c.call("pads.set", map[string]any{"key": padXboxKey, "functionKeySticky": true}, &res); err != nil {
+		t.Fatal(err)
+	}
+	if !res.Pad.FunctionKeySticky || !c.pad(padXboxKey).FunctionKeySticky || c.pad(padJoyConKey).FunctionKeySticky {
+		t.Fatalf("pads.set = %+v; want only the Xbox pad's on", res.Pad)
+	}
+	if !c.config().Devices[padXboxKey].FunctionKeySticky {
+		t.Errorf("config.json = %+v", c.config().Devices[padXboxKey])
+	}
+	if x := explainSet(); x.FunctionPending || x.FunctionSet.Active || x.FunctionSet.Resolution != "inactive" {
+		t.Errorf("explain before the tap: pending %v, set %+v", x.FunctionPending, x.FunctionSet)
+	}
+	tap(1, "start")
+	if !pending(0) || pending(1) {
+		t.Fatalf("pending after a tap: slot 0 %v, slot 1 %v; want only slot 0", pending(0), pending(1))
+	}
+	if x := explainSet(); !x.FunctionPending || x.FunctionHeld || !x.FunctionSet.Active || x.FunctionSet.Resolution != "binding" || !x.FunctionSet.Selected {
+		t.Errorf("explain while pending: pending %v held %v, set %+v", x.FunctionPending, x.FunctionHeld, x.FunctionSet)
+	}
+	before := tl.stdout.String()
+	tap(1, "south")
+	tl.waitFor(t, tl.stdout, "send +F1\n")
+	if pending(0) {
+		t.Error("the function set is still pending after the key it was for")
+	}
+	tap(1, "south")
+	if got := tl.sentSince(before); !strings.Contains(got, "send +A\n") {
+		t.Errorf("the second south is not the plain one:\n%s", got)
+	}
+
+	// Turning it off ends a pending set at once.
+	tap(1, "start")
+	if !pending(0) {
+		t.Fatal("a tap of the function key left nothing pending")
+	}
+	if err := c.call("pads.set", map[string]any{"key": padXboxKey, "functionKeySticky": false}, &res); err != nil {
+		t.Fatal(err)
+	}
+	if res.Pad.FunctionKeySticky || pending(0) {
+		t.Errorf("after the switch went off: pad %v, pending %v", res.Pad.FunctionKeySticky, pending(0))
+	}
+	if _, ok := c.config().Devices[padXboxKey]; ok {
+		t.Error("an entry with no member is left in config.json")
+	}
+	// null is the same as false.
+	if err := c.call("pads.set", map[string]any{"key": padXboxKey, "functionKeySticky": true}, &res); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.call("pads.set", map[string]any{"key": padXboxKey, "functionKeySticky": nil}, &res); err != nil || res.Pad.FunctionKeySticky {
+		t.Errorf("null: sticky %v, %v", res.Pad.FunctionKeySticky, err)
+	}
+	if err := c.call("pads.set", map[string]any{"key": padXboxKey, "functionKeySticky": "yes"}, &res); err == nil {
+		t.Error("a string was accepted as functionKeySticky")
+	}
+	tl.cancel()
+	if tl.waitCode(t) != 0 {
+		t.Fatal(tl.stderr.String())
+	}
+	checkBalanced(t, tl.stdout.String())
+}
+
+// The sticky function key time and switch are part of what decides the
+// controllers' function keys: a change of either reaches the slots.
+func TestLiveSettingsSeeTheStickyFunctionKey(t *testing.T) {
+	base, _ := profile.ParseConfig([]byte(`{"schemaVersion":0,"devices":{"` + padXboxKey + `":{"functionKeySticky":true}}}`))
+	for name, text := range map[string]string{
+		"the switch": `{"schemaVersion":0}`,
+		"the time":   `{"schemaVersion":0,"devices":{"` + padXboxKey + `":{"functionKeySticky":true,"functionKeyStickyMs":3000}}}`,
+	} {
+		next, ds := profile.ParseConfig([]byte(text))
+		if next == nil {
+			t.Fatalf("%s: %v", name, ds)
+		}
+		if reflect.DeepEqual(functionKeySettings(base), functionKeySettings(next)) {
+			t.Errorf("a change of the %s is not seen", name)
+		}
+	}
+	// A time with the switch off, and the default time written out, change nothing.
+	off, _ := profile.ParseConfig([]byte(`{"schemaVersion":0}`))
+	offTime, _ := profile.ParseConfig([]byte(`{"schemaVersion":0,"devices":{"` + padXboxKey + `":{"functionKeyStickyMs":3000}}}`))
+	if !reflect.DeepEqual(functionKeySettings(off), functionKeySettings(offTime)) {
+		t.Error("a time with the switch off compares as a change")
+	}
+	dflt, _ := profile.ParseConfig([]byte(`{"schemaVersion":0,"devices":{"` + padXboxKey + `":{"functionKeySticky":true,"functionKeyStickyMs":2000}}}`))
+	if !reflect.DeepEqual(functionKeySettings(base), functionKeySettings(dflt)) {
+		t.Error("the default time written out compares as a change")
+	}
+}

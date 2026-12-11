@@ -127,3 +127,65 @@ func TestTraceFunctionKeyPerController(t *testing.T) {
 		t.Errorf("--config with --function-key = %d, stderr %q", code, stderr)
 	}
 }
+
+// trace follows the sticky function key of the controller too: the
+// config.json's devices.<DeviceKey>.functionKeySticky, or --function-key-sticky
+// for the whole trace (0 turns it off).
+func TestTraceFunctionKeySticky(t *testing.T) {
+	dir := t.TempDir()
+	const prof = `{
+  "schemaVersion": 1, "name": "fn",
+  "layers": {"base": {"south": {"press": {"type": "keys", "keys": "A"}}}},
+  "functionSet": {"south": {"press": {"type": "keys", "keys": "F1"}}}
+}
+`
+	const xboxGUID = "030000005e040000ff02000000000000"
+	// A tap of start, then south 100 ms after it, or 3 s after it.
+	events := func(gap string) string {
+		return `{"timeNs":0,"kind":"added","device":1,"info":{"id":1,"name":"Pad","guid":"` + xboxGUID + `","type":"xboxone","gamepad":true}}
+{"timeNs":10000000,"kind":"down","device":1,"control":"start"}
+{"timeNs":50000000,"kind":"up","device":1,"control":"start"}
+{"timeNs":` + gap + `,"kind":"down","device":1,"control":"south"}
+{"timeNs":` + gap + `1,"kind":"up","device":1,"control":"south"}
+`
+	}
+	write := func(name, text string) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	profilePath := write("fn.json", prof)
+	soon := write("soon.jsonl", events("150000000"))
+	late := write("late.jsonl", events("3050000000"))
+	config := write("config.json", `{"schemaVersion":0,"devices":{"`+xboxGUID+`":{"functionKeySticky":true,"functionKeyStickyMs":1000}}}`)
+	for _, tc := range []struct {
+		name      string
+		args      []string
+		trace     string
+		want, not string
+	}{
+		{"off without a config", nil, soon, "output   +A\n", "+F1"},
+		{"the config turns it on", []string{"--config", config}, soon, "output   +F1\n", "+A"},
+		{"the config's time ends it", []string{"--config", config}, late, "output   +A\n", "+F1"},
+		{"forced on", []string{"--function-key-sticky", "2000"}, soon, "output   +F1\n", "+A"},
+		{"forced off over the config", []string{"--config", config, "--function-key-sticky", "0"}, soon, "output   +A\n", "+F1"},
+		{"forced on, its time", []string{"--function-key-sticky", "5000"}, late, "output   +F1\n", "+A"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			args := append(append([]string{"trace"}, tc.args...), "--profile", profilePath, "--input", tc.trace)
+			code, stdout, stderr := runCmd(t, args...)
+			if code != 0 || stderr != "" {
+				t.Fatalf("%q = %d, stderr %q:\n%s", args, code, stderr, stdout)
+			}
+			if !strings.Contains(stdout, tc.want) || strings.Contains(stdout, tc.not) {
+				t.Errorf("want %q and not %q:\n%s", tc.want, tc.not, stdout)
+			}
+		})
+	}
+	code, _, stderr := runCmd(t, "trace", "--function-key-sticky", "50", "--profile", profilePath, "--input", soon)
+	if code != 2 || !strings.Contains(stderr, "--function-key-sticky must be 0") {
+		t.Errorf("--function-key-sticky 50 = %d, stderr %q", code, stderr)
+	}
+}

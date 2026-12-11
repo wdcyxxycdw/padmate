@@ -19,7 +19,7 @@ import (
 	"github.com/wdcyxxycdw/padmate/daemon/internal/slot"
 )
 
-const traceUsage = `usage: padmatectl trace --profile FILE --input FILE [--json] [--function-key KEY] [--config FILE]
+const traceUsage = `usage: padmatectl trace --profile FILE --input FILE [--json] [--function-key KEY] [--function-key-sticky MS] [--config FILE]
 
 Replays one recorded gamepad trace without injecting keys and prints the
 timeline from raw input through gesture decisions to keyboard output.
@@ -30,7 +30,11 @@ controller of the trace has, which follows from its added event (a single
 Joy-Con has a trigger, a pair back, other controllers start) and from the
 devices.<DeviceKey>.functionKey of the config.json that --config names, if any.
 --function-key (start, back, leftshoulder, rightshoulder, lt or rt) overrides it
-for the whole trace. Without --config trace reads no config.json.`
+for the whole trace. Without --config trace reads no config.json.
+The sticky function key (a tap of the function key keeps the function set for the
+next control) is a setting of each controller too: devices.<DeviceKey>.functionKeySticky
+of the --config file, off without one. --function-key-sticky MS (0 for off, else 200
+to 10000) overrides it for the whole trace.`
 
 type traceItem struct {
 	T        json.Number     `json:"t"`
@@ -105,6 +109,7 @@ func runTrace(args []string, stdout, stderr io.Writer) int {
 	inputPath := fs.String("input", "", "recorded input trace")
 	asJSON := fs.Bool("json", false, "print JSON timeline items")
 	functionKey := fs.String("function-key", "", "force this function key for the controller: start, back, leftshoulder, rightshoulder, lt or rt")
+	sticky := fs.Int("function-key-sticky", -1, "force the sticky function key for the controller: 0 for off, else the time in milliseconds the function set waits (200 to 10000)")
 	configPath := fs.String("config", "", "config.json whose settings of each controller the trace follows")
 	if code, ok := parseFlags(fs, args, traceUsage+"\n", stdout, stderr); !ok {
 		return code
@@ -116,6 +121,10 @@ func runTrace(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "padmatectl trace:", err)
 			return 2
 		}
+	}
+	if *sticky != -1 && *sticky != 0 && (*sticky < profile.MinFunctionKeyStickyMs || *sticky > profile.MaxFunctionKeyStickyMs) {
+		fmt.Fprintln(stderr, "padmatectl trace: --function-key-sticky must be 0, or from 200 to 10000 milliseconds")
+		return 2
 	}
 	var settings *profile.Config
 	if fn == control.Invalid {
@@ -237,6 +246,14 @@ func runTrace(args []string, stdout, stderr io.Writer) int {
 	if settings != nil {
 		sc.FunctionKey = func(key string, info input.DeviceInfo) control.Control {
 			return settings.PadSettings(key, input.FamilyOf(info)).FunctionKey
+		}
+	}
+	if *sticky >= 0 {
+		forced := time.Duration(*sticky) * time.Millisecond
+		sc.FunctionKeySticky = func(string, input.DeviceInfo) time.Duration { return forced }
+	} else if settings != nil {
+		sc.FunctionKeySticky = func(key string, info input.DeviceInfo) time.Duration {
+			return settings.PadSettings(key, input.FamilyOf(info)).FunctionKeySticky
 		}
 	}
 	s, err := slot.New(sc)

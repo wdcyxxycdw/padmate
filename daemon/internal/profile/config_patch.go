@@ -157,6 +157,11 @@ type PadChange struct {
 	// when Feedback is nil or sets no switch.
 	SetFeedback bool
 	Feedback    *FeedbackOverrides
+	// SetFunctionKeySticky sets devices.<key>.functionKeySticky to true when
+	// FunctionKeySticky is true, and takes the member out when it is false
+	// (false is never written). functionKeyStickyMs stays as it is.
+	SetFunctionKeySticky bool
+	FunctionKeySticky    bool
 	// SetPanic sets devices.<key>.panic to Panic, or takes it out when
 	// Panic is nil.
 	SetPanic bool
@@ -164,7 +169,9 @@ type PadChange struct {
 }
 
 // IsZero reports whether the change changes nothing.
-func (c PadChange) IsZero() bool { return !c.SetFunctionKey && !c.SetFeedback && !c.SetPanic }
+func (c PadChange) IsZero() bool {
+	return !c.SetFunctionKey && !c.SetFunctionKeySticky && !c.SetFeedback && !c.SetPanic
+}
 
 func (c PadChange) patches(key string) []jsonPatch {
 	base := []string{"devices", key}
@@ -174,6 +181,13 @@ func (c PadChange) patches(key string) []jsonPatch {
 		p := jsonPatch{path: at("functionKey")}
 		if c.FunctionKey != "" {
 			p.value = jsonString(c.FunctionKey)
+		}
+		out = append(out, p)
+	}
+	if c.SetFunctionKeySticky {
+		p := jsonPatch{path: at("functionKeySticky")}
+		if c.FunctionKeySticky {
+			p.value = []byte("true")
 		}
 		out = append(out, p)
 	}

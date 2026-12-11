@@ -410,6 +410,7 @@ Switch 2 的 Joy-Con，由 padmate 自己经蓝牙 LE 读取（§5.3.1，[手柄
 | `canceled` | 松开一个已取消的周期（含暂停时的按下） | 无 |
 | `spurious` / `paused` / `blocked` | 忽略的输入 / 暂停时的按下 / `block` 绑定消费了按下 | 无 |
 | `function` | 功能键的边沿（无周期，cycle 为 0） | 无 |
+| `sticky` | 功能键粘滞（§7.9）：点按松开、进入待用（edge `up`），或待用超时无人用（edge `none`，T 是截止时间） | 无 |
 | `script` | 脚本拿走了手势，或消费了一个还在等的按下的松开 | 无（脚本自己发的键不归到这条） |
 
 **决策和物理边沿不是一一对应**。读决策的人（诊断页，[ADR：诊断](adr/0016-diagnostics.zh-CN.md)）按 gesture 和 reason 判断，不按 edge：还在等判定的按下没有决策；点按先 `unbound` 后 `dispatch`；长按、点按、多击、松开动作的 `dispatch` 的 edge 总是 `down`。
@@ -430,6 +431,12 @@ Switch 2 的 Joy-Con，由 padmate 自己经蓝牙 LE 读取（§5.3.1，[手柄
 - **一套绑定**：`Profile.EffectiveFunctionSet()` 是引擎读的那一套：有顶层 `functionSet` 就用它，否则由旧格式 `functionKeys` 合成；两者都写时用 `functionSet` 并警告。
 - **边沿不进手势识别**：功能键边沿在更新物理状态后、缓冲之前交给 `stepFunctionKey` 并返回。所以它不开始周期、不进缓冲、不打断别的控件的待定手势、不发键，脚本处理器和 `ButtonObserver` 收不到它；决策是 `function`。`pad.isDown` 仍读物理状态。
 - **状态**：`Engine.fnActive`，经 `View.FunctionKey` 进 slot 快照（`profiles.explain` 用，§11）。CancelAll、Pause、Resume 和同一功能键的 Reload 不动它；Reset 清掉它。**换功能键的 Reload** 也清掉它（先 CancelAll）：新功能键即使这时按着也要等下一次按下才选 `functionSet`。
+- **粘滞（ADR-0012）**：每只手柄的设置 `functionKeySticky`，缺省关（§10.4）。`Engine.SetFunctionKeySticky(now, timeout)` 开关它，0 是关；值变了就清掉待用和“正在点按”的半截状态，值没变什么也不做。开着时：
+  - 点按功能键（按下再松开，中间没按别的控件，按了多久不限）进入**待用**，松开那条决策是 `{Control: 功能键, Edge: up, Reason: sticky}`；不进入待用的松开仍是 `function`。时限从松开算起，到期由引擎现有的截止时间机制（`NextDeadline`、`Apply`）结束待用，决策是 `{T: 截止时间, Edge: none, Reason: sticky}`；时间只来自 `clock.Clock`。
+  - 待用时按下的第一个其他控件按 `functionSet` 查找，像按住功能键一样，并立即退出待用。它的整个周期（press、tap、hold 等手势，以及它打开的多击窗口里后续的同键点按）都沿用这一套（press-owner，§7.4）；这次按下的决策是普通决策，level 为 `function:<键>`。`guide`、不按下控件的摇杆移动和所有松开都不消耗待用。
+  - 待用时再点一次功能键是取消：按下和松开都是 `function`，其他键恢复平时的一套。按住的老用法不变：按住期间按了别的控件，松开后不进入待用；待用时按下功能键后又按了别的控件，也是老用法。
+  - 待用不按任何键，没有要释放的东西。CancelAll（因而 Pause、Reload、Reset、切换配置和断连）以及 `SetFunctionKeySticky` 的值变化都清掉待用和半截点按；暂停中点功能键不进入待用。
+  - 待用状态可见：`View.FunctionPending` 进 slot 快照（`profiles.explain` 和 `engine.activity` 的 `functionPending`，§11）。待用期间 `functionSet` 的 resolution、按键提示（`hints`）、`InputScope` 和虚拟控件的查找都和按住时一样看功能键那一套。扳机做功能键时同样适用。
 - **查找**：功能键按着且 `functionSet` 绑了该控件时，那一套的绑定位置在脚本 `global()` 之后、层之前。一套里的绑定与层里的完全一样：拥有所有手势（没有该手势的动作就什么也不做，不落到下面的层），`block` 消费。一套里的 `script` 动作 scope 是 `"global"`。
 
 ## 8. 输出
@@ -756,6 +763,7 @@ Step    := {keys: KeySpec} | {wait: 1..10000} | {text}      // 一步一个成�
     "<deviceKey>": {
       "ignored": false,
       "functionKey": "back",
+      "functionKeySticky": true,
       "feedback": { "rumble": false },
       "panic": { "buttons": ["back", "start"], "holdMs": 2000 },
       "mapping": "<GUID>,*,a:b0,b:b1,leftx:a0,lefty:a1,back:b6,start:b7,platform:Windows",
@@ -769,7 +777,7 @@ Step    := {keys: KeySpec} | {wait: 1..10000} | {text}      // 一步一个成�
 
 **规则**（自动选择，§9）：首条已启用的匹配规则胜出，没有匹配的用 `default`。`exe` 是文件名或完整路径，不区分大小写，`/` 与 `\` 等价，不读标题、不支持通配符。`device` 只接受 `"any"`。
 
-**即时生效**：`enabled`、`releaseOnSwitch`、`rules`、`timing`、`safety`、`output.*`、`functionKey`、`calibration`、`feedback`、`devices.*.functionKey`、`devices.*.feedback`、`devices.*.panic`、`devices.*.mapping` 保存后即时生效（`applyLiveSettings`）；设备 `ignored` 和 `restoreLayerState` 在启动时读取，变了报 `restartRequired`。功能键变了（某只手柄的，或退役的顶层那个）不重载配置：`applyLiveSettings` 调 `Supervisor.RefreshFunctionKeys`，只有手柄功能键变了的 slot 才换 Program，并先释放自己按着的输出（§7.9）。组合变了调 `RepickCombos`，只让组合变了的手柄解除待发（`ComboWatch.Repick`）；三类设置都没动的改动不做这些事。
+**即时生效**：`enabled`、`releaseOnSwitch`、`rules`、`timing`、`safety`、`output.*`、`functionKey`、`calibration`、`feedback`、`devices.*.functionKey`、`devices.*.functionKeySticky`、`devices.*.functionKeyStickyMs`、`devices.*.feedback`、`devices.*.panic`、`devices.*.mapping` 保存后即时生效（`applyLiveSettings`）；设备 `ignored` 和 `restoreLayerState` 在启动时读取，变了报 `restartRequired`。功能键变了（某只手柄的，或退役的顶层那个）不重载配置：`applyLiveSettings` 调 `Supervisor.RefreshFunctionKeys`，只有手柄功能键变了的 slot 才换 Program，并先释放自己按着的输出（§7.9）；粘滞开关或时限变了走同一条路径，slot 调 `SetFunctionKeySticky`，只清待用。组合变了调 `RepickCombos`，只让组合变了的手柄解除待发（`ComboWatch.Repick`）；三类设置都没动的改动不做这些事。
 
 **每只手柄的设置**（ADR-0017）。一只手柄就是一个 `DeviceKey`；一对 Joy-Con 是它自己的一只手柄，有自己的键。`devices.<DeviceKey>` 除了 `ignored`、`mapping`、`calibration`，还可以有：
 
@@ -783,6 +791,7 @@ Step    := {keys: KeySpec} | {wait: 1..10000} | {text}      // 一步一个成�
   | 一对 Joy-Con | `back`（−）、`start`（+） | 标准按键 |
 
   `guide` 永远不是，背键也不是。扳机是它的轴的虚拟按钮，按 profile 的扳机阈值（§7.9）。对标准布局的手柄和一对 Joy-Con，手柄不可能有的值，在键的 GUID 能断定时是 config 错误（`padfamily.PossibleFunctionKeys`：GUID 里的厂商和产品号说明它是 Joy-Con，其他 GUID 是标准布局；没有这些号的键什么功能键都收），所以 `RepairConfig` 只去掉这一个成员。对单只 Joy-Con 或没有这些号的键，是控件但不在可选项里的值（背键、`back`、`start`）不是错误：`ParseConfig` 忽略它并给警告，用这一族的默认值，所以旧文件照常能读，文件的其余部分照常生效。*当前*的族不接受的值同样跳过。
+- `functionKeySticky`：布尔，缺省 false（关）。开着时，点一下功能键，下一个按下的控件按功能键那一套查找（§7.9）。可选的 `functionKeyStickyMs`：整数毫秒，200 到 10000，缺省 2000，是点按后待用的时限；界面不显示它。关掉就是删掉成员，不写 false。
 - `feedback`：退役的顶层对象里那四个开关（`rumble`、`led`、`pause`、`lowBattery`；不写 false 就是开；没写的开关表示没设）。
 - `panic`：紧急组合 `{buttons, holdMs}`，形状同退役的 `safety.panic` 的一项（2 到 8 个规范的物理按键，`holdMs` 500 到 60000；含 `guide` 或含手柄没有的键的组合不用，用这一族的内置组合）。
 
@@ -954,8 +963,8 @@ JSON-RPC 标准码（如 -32602）之外：
 - **`profiles.put {id,text,revision}`**：revision 必填，空串只允许创建；不匹配 -32009。校验后在写锁内写临时文件、Sync、rename，替换前存快照。活动配置同步应用（即使 `--watch=false`），返回 `{revision,applied,problem?}`：脚本参数检查失败时文件已保存但保留旧运行时并返回 `problem`。改固定默认配置的 name 返回 -32018。父配置不在库里、成环或有错误时 InvalidParams。
 - **`profiles.delete {id,revision}`**：永久删除，不保留副本。写锁内先 rename 成隐藏的 `.tmp-<id>-*` 再删，所以要么整个离开库要么不变；删不干净仍算成功。拒绝：活动配置 -32012；被规则（含禁用的）或启动参数选中 -32013；链接等 -32015；`default` -32018。删除前先刷新 state.json。被别的配置基于时先把它们写成完整内容（§10.1），返回 `flattened`；写不成 -32023。
 - **`profiles.export/import`**：守护进程只收发字节，不接受路径，选文件和读写文件在 Electron 主进程。`import {data,name?,replace?,macros?}`：`name` 与 `replace` 不能同给；`-32020` 的 `reason`：`format`、`version`、`entry`、`limit`、`encoding`、`profile`；名称占用 -32021，脚本冲突 -32022。
-- **`profiles.explain`**（`ipc_explain.go`）自 ADR-0017 起按手柄回答：`slots` 的每一项有自己的 `functionKey`（该 slot 的 Program 的功能键，即 `View.ProgramFunctionKey`）、`isFunctionKey` 和 `functionSet`。库里的 profile（`id`）没有手柄，所以守护进程已知的手柄（`pads.list`）里每个不同的功能键各一项（`slot` 为 -1），`controllers` 列出用它的 DeviceKey；一只都不认识时给默认键的一项。顶层的 `functionKey` 和 `isFunctionKey` 取第一项的。
-- **`pads.*`**（`ipc_pads.go`）：`pads.list` 返回 `{revision, legacy:{any,functionKey,feedback,panic}, pads:[…]}`，`revision` 是读取列表时 config.json 的版本（有错的文件先修复，同 `config.get`）。pad 是每一只连着的、在 state.json 的 `controllers` 里的、或在 `devices` 里有条目的手柄：连着的在前，按连接顺序，其余按 `lastSeen` 从新到旧。成员：`key`、`name`、`type`、`buttonMask`、`known`（守护进程见过它；只有 config.json 提到的为 false：`name` 为空，`type` 为 `unknown`，族由键的 GUID 得出）、`connected`、`device`（连接 ID）、`ignored`、`lastSeen`、`family`（`standard`、`joyconLeft`、`joyconRight`、`joyconPair`、`unknown`），以及三项设置：`functionKey {default, options:[{control,label}], stored?, effective, source}`（`options` 是这一族的，默认的在前；`label` 是手柄上印的名字：“ZR”、“Menu”、“−”）、`feedback {stored?, effective:{rumble,led,pause,lowBattery}, source}`（`source` 取各开关中最强的）和 `panic {default, stored?, effective, source}`（`effective` 是 T-input 检测的组合：手柄缺所配组合中的某个键时是内置组合）。`pads.set {key, revision?, functionKey?, feedback?, panic?}` 写一只手柄的条目：没出现的成员不变，`null` 拿掉手柄自己的值（退役的顶层成员或这一族的默认重新生效），其他值就是设置；给了 `revision` 就必须是 config.json 当前的（-32009）。返回 `{revision, applied, problem?, restartRequired?, pad}`。`key` 不是规范 DeviceKey、手柄所在族不接受的功能键、不认识的开关或组合成员、校验不过的组合是 -32602；既没连着、也不在 state.json 和 config.json 里的键是 -32004。它按字节位置改文本（`profile.SetPadSettings`：其余成员保留字节和位置，结果按界面写文件的方式缩进，没有成员的条目删掉），经 `config.put` 的路径提交（`commitConfigLocked`），所以随后有 `profile.changed {kind:"config"}`。`pads.migrate {revision?}` 把退役的顶层 `functionKey`、`feedback`、`safety.panic` 折进每只已知手柄的条目（`profile.MigratePadSettings`：只写和这一族默认不同的，所以每只手柄的行为不变）并去掉它们；文件里没有这些时返回 `changed:false`。从 state.json 开始列手柄以来没连过的手柄，此后用它这一族的默认。三个方法都在 bridge 白名单里。守护进程运行用的有效配置（`liveSettings`）带着按手柄的成员，slot、效果开关和 `ComboFor` 都从里面读（§5.6、§7.9）。
+- **`profiles.explain`**（`ipc_explain.go`）自 ADR-0017 起按手柄回答：`slots` 的每一项有自己的 `functionKey`（该 slot 的 Program 的功能键，即 `View.ProgramFunctionKey`）、`isFunctionKey`、`functionPending`（`View.FunctionPending`，粘滞待用中，§7.9）和 `functionSet`；待用时 `functionSet` 的 resolution 和按住时一样算 active。库里的 profile（`id`）没有手柄，所以守护进程已知的手柄（`pads.list`）里每个不同的功能键各一项（`slot` 为 -1），`controllers` 列出用它的 DeviceKey；一只都不认识时给默认键的一项。顶层的 `functionKey` 和 `isFunctionKey` 取第一项的。
+- **`pads.*`**（`ipc_pads.go`）：`pads.list` 返回 `{revision, legacy:{any,functionKey,feedback,panic}, pads:[…]}`，`revision` 是读取列表时 config.json 的版本（有错的文件先修复，同 `config.get`）。pad 是每一只连着的、在 state.json 的 `controllers` 里的、或在 `devices` 里有条目的手柄：连着的在前，按连接顺序，其余按 `lastSeen` 从新到旧。成员：`key`、`name`、`type`、`buttonMask`、`known`（守护进程见过它；只有 config.json 提到的为 false：`name` 为空，`type` 为 `unknown`，族由键的 GUID 得出）、`connected`、`device`（连接 ID）、`ignored`、`lastSeen`、`family`（`standard`、`joyconLeft`、`joyconRight`、`joyconPair`、`unknown`），`functionKeySticky`（生效值，布尔），以及三项设置：`functionKey {default, options:[{control,label}], stored?, effective, source}`（`options` 是这一族的，默认的在前；`label` 是手柄上印的名字：“ZR”、“Menu”、“−”）、`feedback {stored?, effective:{rumble,led,pause,lowBattery}, source}`（`source` 取各开关中最强的）和 `panic {default, stored?, effective, source}`（`effective` 是 T-input 检测的组合：手柄缺所配组合中的某个键时是内置组合）。`pads.set {key, revision?, functionKey?, functionKeySticky?, feedback?, panic?}` 写一只手柄的条目：没出现的成员不变，`null` 拿掉手柄自己的值（退役的顶层成员或这一族的默认重新生效），其他值就是设置；给了 `revision` 就必须是 config.json 当前的（-32009）。返回 `{revision, applied, problem?, restartRequired?, pad}`。`key` 不是规范 DeviceKey、手柄所在族不接受的功能键、不认识的开关或组合成员、校验不过的组合是 -32602；既没连着、也不在 state.json 和 config.json 里的键是 -32004。它按字节位置改文本（`profile.SetPadSettings`：其余成员保留字节和位置，结果按界面写文件的方式缩进，没有成员的条目删掉），经 `config.put` 的路径提交（`commitConfigLocked`），所以随后有 `profile.changed {kind:"config"}`。`pads.migrate {revision?}` 把退役的顶层 `functionKey`、`feedback`、`safety.panic` 折进每只已知手柄的条目（`profile.MigratePadSettings`：只写和这一族默认不同的，所以每只手柄的行为不变）并去掉它们；文件里没有这些时返回 `changed:false`。从 state.json 开始列手柄以来没连过的手柄，此后用它这一族的默认。`functionKeySticky` 为布尔，`null` 或 `false` 都是删掉成员（关）；改它和改功能键一样触发 `RefreshFunctionKeys`。三个方法都在 bridge 白名单里。守护进程运行用的有效配置（`liveSettings`）带着按手柄的成员，slot、效果开关和 `ComboFor` 都从里面读（§5.6、§7.9）。
 - **`joycon2.*`**（`ipc_joycon2.go`、`ipc_fake_joycon2.go`）：结果是 `{available, unavailable?, autoConnect, windowOpen, windowEndsAt?, windowLeftMs?, scanning, known:[{addr,serial,side,connected}], links:[{addr,serial?,side,player,firmware?,paramsRequest?,intervalMs?,latency?,timeoutMs?,state,device?,known}]}`。连接的 `state` 为 `connecting`、`connected`、`dormant`（静默；它不在任何手柄里）或 `closing`；`paramsRequest` 是吞吐优先连接参数请求的结果（`accepted`、`unavailable (Windows 10)` 或 `failed: <原因>`），`intervalMs`（数字，如 15 或 11.25）、`latency`（连接事件数）和 `timeoutMs` 是当前的连接参数，由传输每 2 s 读一次：未知时不出现（链路建立之前，以及 Windows 10 上始终，它读不到），且只有 `intervalMs` 出现时 `latency` 和 `timeoutMs` 才有意义（延迟为 0 时不出现）；`device` 是 `devices.list` 和 `joycon2.disconnect` 用的连接 ID。没有这个后端的输入对 `joycon2.status` 答 `available:false`，其余方法 -32027；不认识的 serial 或连接 ID 是 -32004；`seconds` 不在 1–600、缺 `serial` 或 `id`、多余成员是 -32602。后端没有变化回调，所以由一个监视 goroutine 在手柄来去、方法之后、手柄被记住时、窗口开着或有连接正在建立或关闭时每 250 ms、其余时候每 2 s 读一次状态，不同就发 `joycon2.changed`（剩余时间不算变化）。假输入有模拟的后端：不扫描、不写 state.json、不出手柄；`joycon2.pair` 开窗口，`fake.joycon2 {side?}` 是用户按住 SYNC（只在窗口开着时连上并记住 `FAKEJC2L0001`、`FAKEJC2R0001`……，连接 ID 从 1001 起），窗口到时自己关。托盘只在输入有这个后端时显示“连接新的 Joy-Con 2”，点击打开 30 s 窗口并给出通知（§5）。界面“设置”里的 Joy-Con 2 一栏（`SettingsJoyCon2.tsx`）是 `joycon2.status`、`joycon2.pair {seconds:30}`、`joycon2.cancelPair` 和 `joycon2.forget` 的客户端：Main 的处理函数（`joycon2-handlers.ts`）不从渲染进程接收方法名或地址，并检查序列号；话题 `joycon2.changed` 只在这一栏挂载期间、且 `joycon2.status` 说 `available` 之后，才在唯一的那条订阅上（`HudSubscription.joyCon2Up`）；`available` 为 false 时这一栏也不显示。`joycon2.disconnect` 在 bridge 的白名单里，界面不用它。Joy-Con 2 的连接状态和电量不在这个状态里：它们像任何手柄一样在 `devices.list` 里，“设置”的手柄行显示它们。
 - **`devices.rawInfo`**：手柄要求前必须已在捕获状态（`capture.start`），否则 -32026（向导要用户按会被映射成按键的按钮，必须先暂停）。要求按连接记，断连时放掉，最后一个放掉才 `RawStop`；原始事件作为 `input.raw` 只发给要求过该手柄且订阅了话题的连接。向导流程：订阅 `input.raw`、`capture.start`、`devices.rawInfo`，结束时 `rawInfo {watch:false}` 和 `capture.stop`。
 - **`macros.*`**（`ipc_macros.go`、`profilelib/macro.go`）：全部在库写锁内经 `os.Root`。`rename` 同时按字节位置改写所有引用，任何一个写失败就全部改回；`delete` 先清掉引用再删文件；整库已有 64 个宏时新建返回 InvalidParams。库模式下 `watch.DirWatcher` 监视库文件夹顶层脚本。CLI：`padmatectl macro list|new|import|rename|delete`。
@@ -984,7 +993,7 @@ JSON-RPC 标准码（如 -32602）之外：
 
 1. `{kind:"decision",slot,decision,latchBinding,at,waiting?,waitedMs?}`：`decision` 是引擎的 `Decision`（§7.8）。守护进程发布时补 `at`（墙上时钟 Unix 毫秒）、`waiting`（按下时没有动作、要等松开/长按/连按才能确定时列出这些手势，不是失败）、`waitedMs`（点按、多击、长按判定距最近一次按下的毫秒数，起点是 `scfg.OnEvent` 记下的按钮到达时间，含排队等待）。
 2. `{kind:"unrouted",at,device,control,down,why}`：不在 slot 里的手柄的按钮边沿，`why` 为 `queued`、`ignored`、`notGamepad`、`disabled`。令牌桶限速每秒 16 个，超出丢弃。
-3. 每 250 ms 的 `{kind:"state",paused,capturing,suspended,slots,batteries}`：`slots` 的对象与 `status.get` 同类型（按着“按键提示”时多 `hints`，脚本 `hud.panel` 留着面板时多 `panels`；出现和消失最多晚 250 ms）；`batteries` 每个读到过电量的手柄一项 `{device,key,name,state,percent?,low,episode?}`，`low` 是低电提醒已发出、还没重新布防，`episode` 只有 low 时有，界面靠它变大认出新的一次提醒。
+3. 每 250 ms 的 `{kind:"state",paused,capturing,suspended,slots,batteries}`：`slots` 的对象与 `status.get` 同类型（每个都有 `functionPending`；按着“按键提示”时多 `hints`，脚本 `hud.panel` 留着面板时多 `panels`；出现和消失最多晚 250 ms）；`batteries` 每个读到过电量的手柄一项 `{device,key,name,state,percent?,low,episode?}`，`low` 是低电提醒已发出、还没重新布防，`episode` 只有 low 时有，界面靠它变大认出新的一次提醒。
 
 ### 11.1 导入 AntiMicroX 配置
 

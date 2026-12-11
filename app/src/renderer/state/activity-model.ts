@@ -298,6 +298,16 @@ export const reasonSentences: Readonly<Record<string, Sentence>> = {
     zh: "功能键松开，其他键恢复平时的一套",
     en: "Function key released; other keys are back to normal.",
   },
+  // The sticky function key (a tap makes the next key use the function set):
+  // the tap that starts the wait, and the wait that ran out.
+  sticky: {
+    zh: "点了一下功能键：下一个键用另一套",
+    en: "Function key tapped: the next key uses its alternate set.",
+  },
+  "sticky.none": {
+    zh: "点了功能键后没有按别的键，恢复平时的一套",
+    en: "No key followed the function key tap; keys are back to normal.",
+  },
   script: {
     zh: "脚本处理了这个键",
     en: "A script handled this key.",
@@ -354,6 +364,8 @@ export function reasonKey(row: ActivityRow): string {
           : "paused";
     case "function":
       return row.edge === "up" ? "function.up" : "function";
+    case "sticky":
+      return row.edge === "up" ? "sticky" : "sticky.none";
   }
   return row.reason;
 }

@@ -61,6 +61,32 @@ describe("the function key of a change", () => {
   });
 });
 
+describe("the sticky function key of a change", () => {
+  const pad = padFixture("xbox");
+
+  it("is true when it goes on, and null (the member taken out) when it goes off", () => {
+    expect(padSetParams(pad, { functionKeySticky: true })).toEqual({
+      key: pad.key,
+      functionKeySticky: true,
+    });
+    const on = { ...pad, functionKeySticky: true };
+    expect(padSetParams(on, { functionKeySticky: false })).toEqual({
+      key: pad.key,
+      functionKeySticky: null,
+    });
+  });
+
+  it("is nothing when the controller already has it", () => {
+    expect(padSetParams(pad, { functionKeySticky: false })).toBeNull();
+  });
+
+  it("is shown at once", () => {
+    expect(
+      padWithChange(pad, { functionKeySticky: true }).functionKeySticky,
+    ).toBe(true);
+  });
+});
+
 describe("the feedback switches of a change", () => {
   it("writes false for a switch that goes off, and only that member", () => {
     const pad = padFixture("xbox");

@@ -46,8 +46,11 @@ func TestReasonScriptString(t *testing.T) {
 	if got := engine.ReasonScript.String(); got != "script" {
 		t.Errorf("ReasonScript.String() = %q", got)
 	}
-	if got := (engine.ReasonScript + 1).String(); got != "reason(12)" {
-		t.Errorf("the reason after ReasonScript is %q; the table must end there", got)
+	if got := engine.ReasonSticky.String(); got != "sticky" {
+		t.Errorf("ReasonSticky.String() = %q", got)
+	}
+	if got := (engine.ReasonSticky + 1).String(); got != "reason(13)" {
+		t.Errorf("the reason after ReasonSticky is %q; the table must end there", got)
 	}
 }
 

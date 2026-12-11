@@ -597,6 +597,9 @@ func replayDryRun(ctx context.Context, opts options, p *profile.Profile, prog *e
 		sc.FunctionKey = func(key string, info input.DeviceInfo) control.Control {
 			return padFunctionKey(st, key, info)
 		}
+		sc.FunctionKeySticky = func(key string, info input.DeviceInfo) time.Duration {
+			return padFunctionKeySticky(st, key, info)
+		}
 	}
 	s, err := slot.New(sc)
 	if err != nil {

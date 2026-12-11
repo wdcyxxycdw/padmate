@@ -1,0 +1,17 @@
+{"t":0,"control":"rt","edge":"down","cycle":0,"reason":"function"}
+{"t":100,"control":"rt","edge":"up","cycle":0,"reason":"sticky"}
+{"t":200,"control":"south","edge":"down","cycle":1,"gesture":"press","level":"function:rt","binding":"/functionSet/south","action":"tap F1","owner":"decl/1","reason":"dispatch"}
+{"t":250,"control":"south","edge":"up","cycle":1,"gesture":"press","level":"function:rt","binding":"/functionSet/south","reason":"end"}
+{"t":400,"control":"south","edge":"down","cycle":2,"gesture":"press","level":"base","binding":"/layers/base/south","action":"tap A","owner":"decl/2","reason":"dispatch"}
+{"t":450,"control":"south","edge":"up","cycle":2,"gesture":"press","level":"base","binding":"/layers/base/south","reason":"end"}
+{"t":1000,"control":"rt","edge":"down","cycle":0,"reason":"function"}
+{"t":1100,"control":"south","edge":"down","cycle":3,"gesture":"press","level":"function:rt","binding":"/functionSet/south","action":"tap F1","owner":"decl/3","reason":"dispatch"}
+{"t":1150,"control":"south","edge":"up","cycle":3,"gesture":"press","level":"function:rt","binding":"/functionSet/south","reason":"end"}
+{"t":1300,"control":"rt","edge":"up","cycle":0,"reason":"function"}
+{"t":1500,"control":"south","edge":"down","cycle":4,"gesture":"press","level":"base","binding":"/layers/base/south","action":"tap A","owner":"decl/4","reason":"dispatch"}
+{"t":1550,"control":"south","edge":"up","cycle":4,"gesture":"press","level":"base","binding":"/layers/base/south","reason":"end"}
+{"t":2000,"control":"rt","edge":"down","cycle":0,"reason":"function"}
+{"t":2100,"control":"rt","edge":"up","cycle":0,"reason":"sticky"}
+{"t":3600,"control":"rt","cycle":0,"reason":"sticky"}
+{"t":4000,"control":"east","edge":"down","cycle":5,"gesture":"press","level":"base","binding":"/layers/base/east","action":"tap B","owner":"decl/5","reason":"dispatch"}
+{"t":4050,"control":"east","edge":"up","cycle":5,"gesture":"press","level":"base","binding":"/layers/base/east","reason":"end"}

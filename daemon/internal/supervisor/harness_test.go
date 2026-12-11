@@ -132,7 +132,9 @@ type opts struct {
 	// functionKey is Config.FunctionKey, onFunctionKey Config.OnFunctionKey.
 	functionKey   func(string, input.DeviceInfo) control.Control
 	onFunctionKey func(uint8, string, *engine.Program)
-	onFeedback    func(uint8, input.DeviceID, engine.Feedback)
+	// functionKeySticky is Config.FunctionKeySticky.
+	functionKeySticky func(string, input.DeviceInfo) time.Duration
+	onFeedback        func(uint8, input.DeviceID, engine.Feedback)
 }
 
 // harness runs a Supervisor of opts.program on a fake clock,
@@ -188,7 +190,7 @@ func start(t testing.TB, o opts) *harness {
 		Trace: o.trace, OnEvent: o.onEvent, OnInput: o.onInput, OnUnrouted: o.onUnrouted, IgnoreDevice: o.ignore, OnReload: o.onReload, OnPause: o.onPause,
 		OnSuspend: o.onSuspend, Slots: max(o.slots, 1),
 		ScriptFactory: o.scriptFactory, Calibration: o.calibration, OnHapticDevice: o.onHaptic,
-		Switches: o.switches, OnFeedbackDevice: o.onFeedback, FunctionKey: o.functionKey, OnFunctionKey: o.onFunctionKey,
+		Switches: o.switches, OnFeedbackDevice: o.onFeedback, FunctionKey: o.functionKey, FunctionKeySticky: o.functionKeySticky, OnFunctionKey: o.onFunctionKey,
 	})
 	if err != nil {
 		_ = h.out.Stop()

@@ -121,6 +121,8 @@ function applied(pad: PadInfo, params: PadsSetParams): PadInfo {
     };
     if (params.functionKey === null) delete next.functionKey.stored;
   }
+  if (params.functionKeySticky !== undefined)
+    next = { ...next, functionKeySticky: params.functionKeySticky === true };
   if (params.feedback !== undefined) {
     next = {
       ...next,
@@ -332,6 +334,11 @@ describe("Settings → 手柄设置", () => {
     const pad = sectionOf("Test controller");
     expect(pad.getByText("Function key")).toBeTruthy();
     expect(pad.getByText("Feedback")).toBeTruthy();
+    expect(
+      pad
+        .getByRole("switch", { name: "Sticky function key" })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
     expect(
       ["Rumble", "Lights", "Pause alert", "Low battery alert"].map((name) =>
         pad.getByRole("switch", { name }).getAttribute("aria-checked"),
@@ -587,6 +594,92 @@ describe("the function key of a controller", () => {
       (section.getByRole("switch", { name: "灯光" }) as HTMLButtonElement)
         .disabled,
     ).toBe(false);
+  });
+});
+
+describe("the sticky function key of a controller", () => {
+  it("is one switch beside the function key, off by default, with no helper text", async () => {
+    setup();
+    await openPads();
+    const section = sectionOf("Test controller");
+    const row = screen.getByTestId("pad-function-key-sticky");
+    expect(row.querySelector(".row-hint")).toBeNull();
+    expect(row.textContent).toBe("功能键粘滞");
+    expect(
+      section
+        .getByRole("switch", { name: "功能键粘滞" })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
+  });
+
+  it("shows what the controller has", async () => {
+    setup({
+      pads: padsFixture([
+        padFixture("xbox", {
+          key: "xbox-key",
+          name: "Test controller",
+          device: 1,
+          functionKeySticky: true,
+        }),
+      ]),
+    });
+    await openPads();
+    expect(
+      sectionOf("Test controller")
+        .getByRole("switch", { name: "功能键粘滞" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("is written for this controller alone: true when on, null when off", async () => {
+    const app = setup({ devices: [xbox, joyConRight] });
+    await openPads();
+    const section = sectionOf("Joy-Con (R)");
+    fireEvent.click(section.getByRole("switch", { name: "功能键粘滞" }));
+    await waitFor(() =>
+      expect(app.api.setPad).toHaveBeenLastCalledWith({
+        key: "joycon-key",
+        functionKeySticky: true,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        section
+          .getByRole("switch", { name: "功能键粘滞" })
+          .getAttribute("aria-checked"),
+      ).toBe("true"),
+    );
+    fireEvent.click(section.getByRole("switch", { name: "功能键粘滞" }));
+    await waitFor(() =>
+      expect(app.api.setPad).toHaveBeenLastCalledWith({
+        key: "joycon-key",
+        functionKeySticky: null,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        section
+          .getByRole("switch", { name: "功能键粘滞" })
+          .getAttribute("aria-checked"),
+      ).toBe("false"),
+    );
+    expect(
+      sectionOf("Test controller")
+        .getByRole("switch", { name: "功能键粘滞" })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
+  });
+
+  it("cannot be changed while config.json cannot be written", async () => {
+    setup({ config: new Error("no profile library") });
+    await openPads();
+    expect(
+      (
+        sectionOf("Test controller").getByRole("switch", {
+          name: "功能键粘滞",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
   });
 });
 

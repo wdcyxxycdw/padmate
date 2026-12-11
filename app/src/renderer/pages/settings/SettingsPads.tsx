@@ -77,8 +77,9 @@ export function PadSection({
   const heading = useId();
   const title = padTitle(pad, language);
   const kind = padKind(pad, language);
-  const { functionKey, feedback, panic } = pad;
+  const { functionKey, functionKeySticky, feedback, panic } = pad;
   const functionName = t("功能键", "Function key");
+  const stickyName = t("功能键粘滞", "Sticky function key");
   const hold = seconds(panic.effective.holdMs, language);
   return (
     <section
@@ -135,6 +136,17 @@ export function PadSection({
             })}
             value={functionKey.effective}
             onChange={(control) => onChange({ functionKey: control })}
+          />
+        </div>
+        <div className="row" data-testid="pad-function-key-sticky">
+          <div className="row-text">
+            <span className="row-title">{stickyName}</span>
+          </div>
+          <Switch
+            label={stickyName}
+            checked={functionKeySticky}
+            disabled={disabled}
+            onChange={(on) => onChange({ functionKeySticky: on })}
           />
         </div>
         <div className="row pad-subhead">

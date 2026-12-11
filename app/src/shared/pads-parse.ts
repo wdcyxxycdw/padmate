@@ -177,6 +177,7 @@ function pad(value: unknown): PadInfo | null {
     typeof value.ignored !== "boolean" ||
     (value.lastSeen !== undefined && !wholeNumber(value.lastSeen)) ||
     !isFamily(value.family) ||
+    typeof value.functionKeySticky !== "boolean" ||
     !key ||
     !switchesOf ||
     !panicOf
@@ -194,6 +195,7 @@ function pad(value: unknown): PadInfo | null {
     ...(value.lastSeen === undefined ? {} : { lastSeen: value.lastSeen }),
     family: value.family,
     functionKey: key,
+    functionKeySticky: value.functionKeySticky,
     feedback: switchesOf,
     panic: panicOf,
   };

@@ -85,6 +85,8 @@ export type PadInfo = {
   lastSeen?: number;
   family: PadFamily;
   functionKey: PadFunctionKey;
+  /** Sticky function key: tapping it makes the next key use its set. */
+  functionKeySticky: boolean;
   feedback: PadFeedback;
   panic: PadPanic;
 };
@@ -116,6 +118,8 @@ export type PadsSetParams = {
   /** Optional: when given, a changed config.json is -32009. */
   revision?: string;
   functionKey?: PadFunctionKeyName | null;
+  /** true turns it on; null (or false) takes the member away, which is off. */
+  functionKeySticky?: boolean | null;
   feedback?: Partial<PadSwitches> | null;
   panic?: PadCombo | null;
 };

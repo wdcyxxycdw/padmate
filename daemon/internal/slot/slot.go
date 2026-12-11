@@ -157,6 +157,13 @@ type Config struct {
 	// safe for concurrent use. It returns what the last committed config.json
 	// says. Nil means the function key of Config.Program for every controller.
 	FunctionKey func(key string, info input.DeviceInfo) control.Control
+	// FunctionKeySticky, when set, returns how long a tap of the function key
+	// keeps the function set for the next control (engine.SetFunctionKeySticky)
+	// of the controller with DeviceKey key and DeviceInfo info, 0 when the
+	// sticky function key is off. It is asked when the slot gets or loses a
+	// controller, at each Reload and at RefreshFunctionKey, with the same
+	// rules as FunctionKey. Nil means off.
+	FunctionKeySticky func(key string, info input.DeviceInfo) time.Duration
 	// OnFunctionKey, when set, is called on the slot's goroutine each time the
 	// slot has switched to a Program with another function key, after it let go
 	// of its keys, with the DeviceKey of its controller ("" if none) and the new
@@ -197,6 +204,7 @@ type Slot struct {
 	// key of the slot's controller.
 	base, prog         *engine.Program
 	functionKey        func(string, input.DeviceInfo) control.Control
+	functionSticky     func(string, input.DeviceInfo) time.Duration
 	onFunctionKey      func(string, *engine.Program)
 	eng                *engine.Engine
 	state              State
@@ -256,7 +264,7 @@ func New(cfg Config) (*Slot, error) {
 		reported: map[string]bool{}, script: cfg.Script,
 		analog: cfg.Program.Analog(), calibration: cfg.Calibration, power: cfg.Power,
 		profileKey: cfg.ProfileKey, layerMemory: cfg.LayerMemory,
-		base: cfg.Program, prog: cfg.Program, functionKey: cfg.FunctionKey, onFunctionKey: cfg.OnFunctionKey,
+		base: cfg.Program, prog: cfg.Program, functionKey: cfg.FunctionKey, functionSticky: cfg.FunctionKeySticky, onFunctionKey: cfg.OnFunctionKey,
 	}
 	s.prog = s.programFor(cfg.Program) // a slot without a controller: the function key of none
 	s.marker, _ = cfg.Arbiter.(inputMarker)
@@ -302,6 +310,7 @@ func New(cfg Config) (*Slot, error) {
 		opts.Haptic = func(h engine.Haptic) { cfg.OnHaptic(s.device, h) }
 	}
 	s.eng = engine.New(s.prog, (*engineOutput)(s), opts)
+	s.eng.SetFunctionKeySticky(s.clk.Now(), s.functionStickyOf())
 	s.connectGestures()
 	if cfg.Paused {
 		// Every control is up: the pause ends no cycle and decides nothing.
@@ -700,6 +709,7 @@ func (s *Slot) Reload(prog *engine.Program, gen uint32) error {
 	s.connectGestures()
 	now := s.clk.Now()
 	s.eng.Reload(now, prog)
+	s.eng.SetFunctionKeySticky(now, s.functionStickyOf())
 	s.prog = prog
 	s.syncCalibration(now)
 	s.updatePad(now)
