@@ -944,6 +944,24 @@ func sendEdges(out string) []string {
 	return edges
 }
 
+// oneEdgePerSend rewrites every "send" line of out that carries several edges
+// as one line per edge, so that the batching of the edges does not matter.
+func oneEdgePerSend(out string) string {
+	var b strings.Builder
+	for line := range strings.Lines(out) {
+		f := strings.Fields(line)
+		if len(f) < 4 || f[1] != "send" {
+			b.WriteString(line)
+			continue
+		}
+		prefix := line[:strings.Index(line, "send")+len("send")]
+		for _, edge := range f[2:] {
+			b.WriteString(prefix + " " + edge + "\n")
+		}
+	}
+	return b.String()
+}
+
 // detach detaches v.
 func detach(t *testing.T, v *input.Virtual) {
 	t.Helper()
@@ -1437,7 +1455,10 @@ func TestLiveOnEvent(t *testing.T) {
 	}
 	checkBalanced(t, out)
 	times := regexp.MustCompile(`(?m)^ *\d+\.\d{3} `)
-	if got, want := times.ReplaceAllString(out, "T "), times.ReplaceAllString(plain, "T "); got != want {
+	// The arbiter may send the two releases of the removal in one batch or in
+	// two, depending on timing: compare one edge per send line.
+	norm := func(s string) string { return oneEdgePerSend(times.ReplaceAllString(s, "T ")) }
+	if got, want := norm(out), norm(plain); got != want {
 		t.Errorf("stdout with onEvent, times replaced by T:\n%s\nwithout:\n%s", got, want)
 	}
 }
