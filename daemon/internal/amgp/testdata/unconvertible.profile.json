@@ -29,19 +29,22 @@
       "north": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       },
       "leftshoulder": {
         "press": {
           "type": "keys",
-          "keys": "X"
+          "keys": "X",
+          "mode": "hold"
         }
       },
       "ls.up": {
         "press": {
           "type": "keys",
-          "keys": "W"
+          "keys": "W",
+          "mode": "hold"
         }
       }
     }

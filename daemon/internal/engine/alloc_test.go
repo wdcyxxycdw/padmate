@@ -138,9 +138,9 @@ func TestNoAllocs(t *testing.T) {
 // double tap, so a single tap ends its window with no action (ADR-0016).
 const gestureAllocProfile = `{"schemaVersion": 0, "name": "alloc", "layers": {
   "base": {
-    "west": {"tap": {"type": "keys", "keys": "F13"}, "doubleTap": {"type": "keys", "keys": "F14"}, "hold": {"type": "keys", "keys": "E"}},
+    "west": {"tap": {"type": "keys", "keys": "F13"}, "doubleTap": {"type": "keys", "keys": "F14"}, "hold": {"type": "keys", "keys": "E", "mode": "hold"}},
     "north": {"policy": "holdPreferred", "tap": {"type": "keys", "keys": "B"}, "hold": {"type": "keys", "keys": "Shift"}},
-    "dpad.up": {"policy": "timeOnly", "tap": {"type": "keys", "keys": "F18"}, "hold": {"type": "keys", "keys": "F19"}},
+    "dpad.up": {"policy": "timeOnly", "tap": {"type": "keys", "keys": "F18"}, "hold": {"type": "keys", "keys": "F19", "mode": "hold"}},
     "east": {"press": {"type": "keys", "keys": "A", "repeat": {"delayMs": 30, "rateHz": 50}}},
     "south": {"press": {"type": "keys", "keys": "Ctrl+Z", "mode": "tap"}},
     "leftshoulder": {"press": {"type": "keys", "keys": ["Ctrl+K", "S"], "mode": "tap"}},
@@ -152,9 +152,9 @@ const gestureAllocProfile = `{"schemaVersion": 0, "name": "alloc", "layers": {
     "rightstick": {"tap": {"type": "text", "text": "你好"}, "hold": {"type": "sequence", "steps": [{"wait": 5}]}},
     "misc1": {"doubleTap": {"type": "keys", "keys": "F16"}}
   },
-  "fn": {"south": {"press": {"type": "keys", "keys": "F20"}}}
+  "fn": {"south": {"press": {"type": "keys", "keys": "F20", "mode": "hold"}}}
 }, "functionSet": {
-  "south": {"press": {"type": "keys", "keys": "F22"}}, "west": {"press": {"type": "keys", "keys": "F18", "mode": "tap"}}
+  "south": {"press": {"type": "keys", "keys": "F22", "mode": "hold"}}, "west": {"press": {"type": "keys", "keys": "F18", "mode": "tap"}}
 }}`
 
 // gestureDriver drives an Engine in virtual milliseconds, running every
@@ -542,7 +542,7 @@ func TestNoAllocsHaptic(t *testing.T) {
 	}
 	prog := compileHaptic(t, `{"strength":30000}`, `{"rs":{"mode":"knob","knobTick":true}}`,
 		`"south":{"haptic":"tick","press":{"type":"keys","keys":"Ctrl+Z","mode":"tap"}}`,
-		`"west":{"haptic":"confirm","tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E"}}`,
+		`"west":{"haptic":"confirm","tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`,
 		`"east":{"haptic":"error","press":{"type":"keys","keys":"A","repeat":{"delayMs":30,"rateHz":50}}}`,
 		`"dpad.down":{"haptic":"pulse2","press":{"type":"layer","layer":"fn","op":"toggle"}}`,
 		`"rs.cw":{"press":{"type":"keys","keys":"]","mode":"tap"}}`,

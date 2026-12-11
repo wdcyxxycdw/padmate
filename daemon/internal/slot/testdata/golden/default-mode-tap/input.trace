@@ -1,0 +1,7 @@
+# Ctrl+Z, F5, A and Ctrl+Space are not modifiers, Space or mouse buttons, so
+# a press or hold without a mode taps them once, whatever the hold time.
++south@0 -south@1000
++east@1100 -east@2100
++west@2200 -west@3200
+# The hold fires after the hold time, then taps once.
++north@3300 -north@4300

@@ -10,6 +10,6 @@ layer base
 	dpad.up       /layers/base/dpad.up       label "放大"  press: keys Ctrl+Plus tap
 	dpad.down     /layers/base/dpad.down     label "缩小"  press: keys Ctrl+- tap
 	paddle1       /layers/base/paddle1       label ""  press: keys sc:0x2C tap
-	touchpad      /layers/base/touchpad      label ""  press: keys KeyZ hold
+	touchpad      /layers/base/touchpad      label ""  press: keys KeyZ tap
 	lt            /layers/base/lt            label "吸管"  press: keys Alt hold
 	rt            /layers/base/rt            label "重做"  press: keys Ctrl+Shift+Z tap

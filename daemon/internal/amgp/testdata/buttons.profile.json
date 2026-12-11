@@ -30,7 +30,8 @@
         "label": "Undo",
         "press": {
           "type": "keys",
-          "keys": "LCtrl+Z"
+          "keys": "LCtrl+Z",
+          "mode": "hold"
         }
       },
       "east": {
@@ -48,7 +49,8 @@
       "north": {
         "press": {
           "type": "keys",
-          "keys": "F5"
+          "keys": "F5",
+          "mode": "hold"
         }
       },
       "leftshoulder": {
@@ -60,91 +62,106 @@
       "rightshoulder": {
         "press": {
           "type": "keys",
-          "keys": "LAlt+Tab"
+          "keys": "LAlt+Tab",
+          "mode": "hold"
         }
       },
       "lt": {
         "press": {
           "type": "keys",
-          "keys": "["
+          "keys": "[",
+          "mode": "hold"
         }
       },
       "rt": {
         "press": {
           "type": "keys",
-          "keys": "Plus"
+          "keys": "Plus",
+          "mode": "hold"
         }
       },
       "leftstick": {
         "press": {
           "type": "keys",
-          "keys": "LCtrl+LShift+Z"
+          "keys": "LCtrl+LShift+Z",
+          "mode": "hold"
         }
       },
       "rightstick": {
         "press": {
           "type": "keys",
-          "keys": "W"
+          "keys": "W",
+          "mode": "hold"
         }
       },
       "back": {
         "press": {
           "type": "keys",
-          "keys": "LWin+G"
+          "keys": "LWin+G",
+          "mode": "hold"
         }
       },
       "start": {
         "press": {
           "type": "keys",
-          "keys": "Esc"
+          "keys": "Esc",
+          "mode": "hold"
         }
       },
       "dpad.up": {
         "press": {
           "type": "keys",
-          "keys": "Up"
+          "keys": "Up",
+          "mode": "hold"
         }
       },
       "dpad.down": {
         "press": {
           "type": "keys",
-          "keys": "Down"
+          "keys": "Down",
+          "mode": "hold"
         }
       },
       "dpad.left": {
         "press": {
           "type": "keys",
-          "keys": "Left"
+          "keys": "Left",
+          "mode": "hold"
         }
       },
       "dpad.right": {
         "press": {
           "type": "keys",
-          "keys": "Right"
+          "keys": "Right",
+          "mode": "hold"
         }
       },
       "ls.up": {
         "press": {
           "type": "keys",
-          "keys": "W"
+          "keys": "W",
+          "mode": "hold"
         }
       },
       "ls.right": {
         "press": {
           "type": "keys",
-          "keys": "D"
+          "keys": "D",
+          "mode": "hold"
         }
       },
       "ls.down": {
         "press": {
           "type": "keys",
-          "keys": "S"
+          "keys": "S",
+          "mode": "hold"
         }
       },
       "ls.left": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       }
     }

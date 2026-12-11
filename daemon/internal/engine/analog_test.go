@@ -31,7 +31,7 @@ func axisStep(e *engine.Engine, r *recorder, axis control.Axis, x int16, at int)
 }
 
 func TestStickStandardAndEightWay(t *testing.T) {
-	bind := `"ls.up":{"press":{"type":"keys","keys":"U"}},"ls.right":{"press":{"type":"keys","keys":"R"}},"ls.upright":{"press":{"type":"keys","keys":"D"}}`
+	bind := `"ls.up":{"press":{"type":"keys","keys":"U","mode":"hold"}},"ls.right":{"press":{"type":"keys","keys":"R","mode":"hold"}},"ls.upright":{"press":{"type":"keys","keys":"D","mode":"hold"}}`
 	for _, tc := range []struct {
 		name, mode, want string
 	}{
@@ -57,7 +57,7 @@ func TestStickStandardAndEightWay(t *testing.T) {
 }
 
 func TestStickModesAndDeadzone(t *testing.T) {
-	bind := `"ls.up":{"press":{"type":"keys","keys":"U"}},"ls.right":{"press":{"type":"keys","keys":"R"}},"ls.upright":{"press":{"type":"keys","keys":"D"}}`
+	bind := `"ls.up":{"press":{"type":"keys","keys":"U","mode":"hold"}},"ls.right":{"press":{"type":"keys","keys":"R","mode":"hold"}},"ls.upright":{"press":{"type":"keys","keys":"D","mode":"hold"}}`
 	for _, tc := range []struct{ mode, value, want string }{
 		{"fourWay", "24000", "@1 down decl/1 R, @11 up decl/1 R"},
 		{"fourWayDiagonal", "24000", "@1 down decl/1 D, @11 up decl/1 D"},
@@ -93,7 +93,7 @@ func TestStickModesAndDeadzone(t *testing.T) {
 
 func TestStickEightWayDiagonalFallback(t *testing.T) {
 	r := &recorder{}
-	e := engine.New(compileAnalog(t, `{"ls":{"mode":"eightWay","diagonalFallback":"cardinals","directionDelayMs":1}}`, `"ls.up":{"press":{"type":"keys","keys":"U"}},"ls.right":{"press":{"type":"keys","keys":"R"}}`), r, engine.Options{})
+	e := engine.New(compileAnalog(t, `{"ls":{"mode":"eightWay","diagonalFallback":"cardinals","directionDelayMs":1}}`, `"ls.up":{"press":{"type":"keys","keys":"U","mode":"hold"}},"ls.right":{"press":{"type":"keys","keys":"R","mode":"hold"}}`), r, engine.Options{})
 	axisStep(e, r, control.LeftX, 24000, 0)
 	axisStep(e, r, control.LeftY, -24000, 0)
 	r.now = clock.Time(time.Millisecond)
@@ -108,7 +108,7 @@ func TestStickEightWayDiagonalFallback(t *testing.T) {
 }
 
 func TestDpadModesAndFold(t *testing.T) {
-	bind := `"dpad.up":{"press":{"type":"keys","keys":"U"}},"dpad.right":{"press":{"type":"keys","keys":"R"}},"dpad.upright":{"press":{"type":"keys","keys":"D"}}`
+	bind := `"dpad.up":{"press":{"type":"keys","keys":"U","mode":"hold"}},"dpad.right":{"press":{"type":"keys","keys":"R","mode":"hold"}},"dpad.upright":{"press":{"type":"keys","keys":"D","mode":"hold"}}`
 	for _, tc := range []struct{ name, mode, fold, want string }{
 		{"buttons", "buttons", "keepFirst", "@0 down decl/1 U, @1 down decl/2 R, @2 up decl/1 U, @2 up decl/2 R"},
 		{"eight", "eightWay", "keepFirst", "@0 down decl/1 U, @1 up decl/1 U, @1 down decl/2 D, @2 up decl/2 D, @2 down decl/3 R, @2 up decl/3 R"},
@@ -134,7 +134,7 @@ func TestDpadModesAndFold(t *testing.T) {
 
 func TestHalfAxisButtons(t *testing.T) {
 	r := &recorder{}
-	e := engine.New(compileAnalog(t, `{"axisThreshold":0.3}`, `"leftx+":{"press":{"type":"keys","keys":"R"}},"leftx-":{"press":{"type":"keys","keys":"L"}},"lefttrigger+":{"press":{"type":"keys","keys":"T"}}`), r, engine.Options{})
+	e := engine.New(compileAnalog(t, `{"axisThreshold":0.3}`, `"leftx+":{"press":{"type":"keys","keys":"R","mode":"hold"}},"leftx-":{"press":{"type":"keys","keys":"L","mode":"hold"}},"lefttrigger+":{"press":{"type":"keys","keys":"T","mode":"hold"}}`), r, engine.Options{})
 	axisStep(e, r, control.LeftX, 10000, 0)
 	axisStep(e, r, control.LeftX, 20000, 10)
 	axisStep(e, r, control.LeftX, 0, 20)
@@ -147,7 +147,7 @@ func TestHalfAxisButtons(t *testing.T) {
 
 func TestStickDirectionDelay(t *testing.T) {
 	r := &recorder{}
-	e := engine.New(compileAnalog(t, `{"ls":{"directionDelayMs":10}}`, `"ls.up":{"press":{"type":"keys","keys":"U"}}`), r, engine.Options{})
+	e := engine.New(compileAnalog(t, `{"ls":{"directionDelayMs":10}}`, `"ls.up":{"press":{"type":"keys","keys":"U","mode":"hold"}}`), r, engine.Options{})
 	axisStep(e, r, control.LeftY, -32767, 0)
 	if r.String() != "" {
 		t.Fatalf("direction emitted before delay: %s", r.String())
@@ -166,7 +166,7 @@ func TestStickDirectionDelay(t *testing.T) {
 
 func TestStandardDiagonalHysteresisUsesDiagonalCenter(t *testing.T) {
 	r := &recorder{}
-	e := engine.New(compileAnalog(t, `{"ls":{"mode":"standard","directionDelayMs":1,"hysteresisDeg":8}}`, `"ls.up":{"press":{"type":"keys","keys":"U"}},"ls.right":{"press":{"type":"keys","keys":"R"}}`), r, engine.Options{})
+	e := engine.New(compileAnalog(t, `{"ls":{"mode":"standard","directionDelayMs":1,"hysteresisDeg":8}}`, `"ls.up":{"press":{"type":"keys","keys":"U","mode":"hold"}},"ls.right":{"press":{"type":"keys","keys":"R","mode":"hold"}}`), r, engine.Options{})
 	axisStep(e, r, control.LeftX, 24000, 0)
 	axisStep(e, r, control.LeftY, -24000, 0)
 	r.now = clock.Time(time.Millisecond)

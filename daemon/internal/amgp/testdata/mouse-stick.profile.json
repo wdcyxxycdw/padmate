@@ -37,7 +37,8 @@
       "rs.right": {
         "press": {
           "type": "keys",
-          "keys": "D"
+          "keys": "D",
+          "mode": "hold"
         }
       }
     },
@@ -45,7 +46,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       }
     }

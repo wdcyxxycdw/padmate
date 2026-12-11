@@ -30,7 +30,7 @@ func compileHaptic(t testing.TB, feedback, analog string, bindings ...string) *e
 		analog = "{}"
 	}
 	src := `{"schemaVersion":0,"name":"haptic","feedback":` + feedback + `,"analog":` + analog +
-		`,"layers":{"base":{` + strings.Join(bindings, ",") + `},"fn":{"south":{"press":{"type":"keys","keys":"F20"}}}}}`
+		`,"layers":{"base":{` + strings.Join(bindings, ",") + `},"fn":{"south":{"press":{"type":"keys","keys":"F20","mode":"hold"}}}}}`
 	return compileProfile(t, src)
 }
 
@@ -62,7 +62,7 @@ func TestBindingHapticFires(t *testing.T) {
 		`"south":{"haptic":"tick","press":{"type":"keys","keys":"A","mode":"tap"}}`,
 		`"east":{"haptic":"confirm","release":{"type":"keys","keys":"B"}}`,
 		`"west":{"haptic":"pulse2","tap":{"type":"keys","keys":"C"},"doubleTap":{"type":"keys","keys":"D"},"tripleTap":{"type":"keys","keys":"E"},"quadTap":{"type":"keys","keys":"F"}}`,
-		`"north":{"haptic":"error","tap":{"type":"keys","keys":"G"},"hold":{"type":"keys","keys":"H"}}`,
+		`"north":{"haptic":"error","tap":{"type":"keys","keys":"G"},"hold":{"type":"keys","keys":"H","mode":"hold"}}`,
 		`"lb":{"haptic":"pulse4","press":{"type":"layer","layer":"fn","op":"toggle"}}`,
 		`"rb":{"press":{"type":"keys","keys":"I","mode":"tap"}}`,
 		`"dpad.up":{"block":true,"haptic":"tick"}`,
@@ -550,7 +550,7 @@ func TestParseAndCompileAgreeOnHaptic(t *testing.T) {
 		if name != "" {
 			member = `"haptic": "` + name + `", `
 		}
-		src := `{"schemaVersion": 0, "name": "t", "layers": {"base": {"west": {` + member + `"press": {"type": "keys", "keys": "A"}}}}}`
+		src := `{"schemaVersion": 0, "name": "t", "layers": {"base": {"west": {` + member + `"press": {"type": "keys", "keys": "A", "mode": "hold"}}}}}`
 		p, ds := profile.Parse([]byte(src))
 		b := &profile.Binding{ID: "/layers/base/west", Control: control.West, Press: &profile.Action{
 			ID: "/layers/base/west/press", Type: profile.ActionKeys, Mode: profile.ModeHold, Keys: keys.MustParse("A"),

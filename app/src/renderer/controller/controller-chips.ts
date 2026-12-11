@@ -15,6 +15,7 @@ import {
   registrationsFor,
   usedGestures,
 } from "../editor/editor-model";
+import { isHoldAction } from "../editor/shortcut-keys";
 import type { LabelDisplay, Language } from "../state/store";
 import { chordKeys } from "../ui/Keycaps";
 import { calloutOf, isStickPress, stickPress } from "./control-callout";
@@ -196,25 +197,16 @@ export function segmentText(segment: ChipSegment, language: Language): string {
     .join(" ");
 }
 
-const modifiers = new Set(["Ctrl", "Shift", "Alt", "Win"]);
-
 /**
- * Whether a keys action holds its keys for as long as the control is held.
- * An explicit hold mode says so; press and hold also hold by default, which
- * only matters to show for modifier keys.
+ * Whether a keys action holds its keys for as long as the control is held:
+ * its effective mode is hold (an explicit one, or the default of a press or
+ * hold, effectiveKeysMode) on a press or a hold.
  */
 function holds(gesture: Gesture, action: ProfileAction): boolean {
   if (action.type !== "keys" || Array.isArray(action.keys)) return false;
-  const keys = chordKeys(action.keys);
-  // An empty chord (a shortcut cleared in the drawer) has no keys to hold;
-  // every() would call it a modifier-only chord.
-  if (!keys.length) return false;
-  if (action.mode === "hold") return true;
-  if (action.mode || action.repeat?.style === "tap") return false;
-  return (
-    (gesture === "press" || gesture === "hold") &&
-    keys.every((key) => modifiers.has(key))
-  );
+  // An empty chord (a shortcut cleared in the drawer) has no keys to hold.
+  if (!chordKeys(action.keys).length) return false;
+  return action.mode === "hold" || isHoldAction(gesture, action);
 }
 
 function actionSegment(

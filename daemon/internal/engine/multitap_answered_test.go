@@ -22,7 +22,7 @@ const (
 	westPressTriple    = `"west":{"press":{"type":"keys","keys":"F13","mode":"tap"},"tripleTap":{"type":"keys","keys":"F15"}}`
 	westReleaseDouble  = `"west":{"release":{"type":"keys","keys":"F13","mode":"tap"},"doubleTap":{"type":"keys","keys":"F14"}}`
 	westReleaseTriple  = `"west":{"release":{"type":"keys","keys":"F13","mode":"tap"},"tripleTap":{"type":"keys","keys":"F15"}}`
-	westLatchDouble    = `"west":{"latch":true,"press":{"type":"keys","keys":"E"},"doubleTap":{"type":"keys","keys":"F14"}}`
+	westLatchDouble    = `"west":{"latch":true,"press":{"type":"keys","keys":"E","mode":"hold"},"doubleTap":{"type":"keys","keys":"F14"}}`
 	westPressDoubleRel = `"west":{"press":{"type":"keys","keys":"F13","mode":"tap"},"release":{"type":"keys","keys":"F12","mode":"tap"},"doubleTap":{"type":"keys","keys":"F14"}}`
 )
 
@@ -292,7 +292,7 @@ func TestConsumedReleaseAnswersAWaitingPress(t *testing.T) {
 	const (
 		west     = "level=base binding=/layers/base/west"
 		tapOnly  = `"west":{"tap":{"type":"keys","keys":"F13"}}`
-		tapHold  = `"west":{"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E"}}`
+		tapHold  = `"west":{"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`
 		relOnly  = `"west":{"release":{"type":"keys","keys":"F13"}}`
 		pressRel = `"west":{"press":{"type":"keys","keys":"F13","mode":"tap"},"tap":{"type":"keys","keys":"F12"}}`
 	)

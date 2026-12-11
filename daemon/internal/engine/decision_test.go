@@ -48,7 +48,7 @@ func TestDecisions(t *testing.T) {
 		},
 		{
 			name:     "alias",
-			bindings: []string{`"a": {"press": {"type": "keys", "keys": "shift+f13"}}`},
+			bindings: []string{`"a": {"press": {"type": "keys", "keys": "shift+f13", "mode": "hold"}}`},
 			input:    "+south@0 -south@10",
 			want: []string{
 				`{"t":0,"control":"south","edge":"down","cycle":1,"gesture":"press","level":"base","binding":"/layers/base/a","action":"hold Shift+F13","owner":"decl/1","reason":"dispatch"}`,

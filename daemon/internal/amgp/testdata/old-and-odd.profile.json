@@ -35,19 +35,22 @@
       "lt": {
         "press": {
           "type": "keys",
-          "keys": "F1"
+          "keys": "F1",
+          "mode": "hold"
         }
       },
       "rt": {
         "press": {
           "type": "keys",
-          "keys": "F2"
+          "keys": "F2",
+          "mode": "hold"
         }
       },
       "ls.up": {
         "press": {
           "type": "keys",
-          "keys": "W"
+          "keys": "W",
+          "mode": "hold"
         }
       }
     }

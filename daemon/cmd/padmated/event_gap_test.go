@@ -17,7 +17,7 @@ import (
 func startGapLive(t *testing.T, config string) (*testLive, *fakeSource) {
 	t.Helper()
 	dir := t.TempDir()
-	writeLibraryProfile(t, dir, "gap", `{"schemaVersion":0,"name":"gap","layers":{"base":{"east":{"press":{"type":"keys","keys":"Ctrl+Shift+F13"}}}}}`)
+	writeLibraryProfile(t, dir, "gap", `{"schemaVersion":0,"name":"gap","layers":{"base":{"east":{"press":{"type":"keys","keys":"Ctrl+Shift+F13","mode":"hold"}}}}}`)
 	if err := os.WriteFile(filepath.Join(dir, "state.json"), []byte(`{"schemaVersion":0,"lastProfile":"gap","lastProfileSet":true}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestConfigPutAppliesEventGapLive(t *testing.T) {
 // output.eventGapMs too, on its virtual clock.
 func TestReplayEventGap(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "gap.json")
-	if err := os.WriteFile(path, []byte(`{"schemaVersion":0,"name":"gap","layers":{"base":{"east":{"press":{"type":"keys","keys":"Ctrl+Shift+F13"}}}}}`), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(`{"schemaVersion":0,"name":"gap","layers":{"base":{"east":{"press":{"type":"keys","keys":"Ctrl+Shift+F13","mode":"hold"}}}}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	evs := []input.Event{

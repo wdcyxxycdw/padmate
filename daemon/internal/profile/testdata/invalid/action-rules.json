@@ -3,7 +3,7 @@
   "name": "绘画",
   "layers": {
     "base": {
-      "south": {"press": {"type": "keys", "keys": ["Ctrl+K", "S"]}},
+      "south": {"press": {"type": "keys", "keys": ["Ctrl+K", "S"], "mode": "hold"}},
       "east": {"press": {"type": "keys", "keys": "A", "mode": "tap", "repeat": {}}},
       "west": {"hold": {"type": "keys", "keys": ["A", "B"], "mode": "tap", "repeat": {}}},
       "north": {"tap": {"type": "layer", "layer": "paint", "op": "hold"}},

@@ -39,7 +39,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "K"
+          "keys": "K",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -53,7 +54,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "C"
+          "keys": "C",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -67,7 +69,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "U"
+          "keys": "U",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -81,7 +84,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "E"
+          "keys": "E",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -110,7 +114,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "W"
+          "keys": "W",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -125,14 +130,16 @@
       "rt": {
         "press": {
           "type": "keys",
-          "keys": "Tab"
+          "keys": "Tab",
+          "mode": "hold"
         }
       },
       "leftstick": {
         "label": "Full Stop (SHIFT+ARR_D)",
         "press": {
           "type": "keys",
-          "keys": "LShift+Down"
+          "keys": "LShift+Down",
+          "mode": "hold"
         }
       },
       "rightstick": {
@@ -150,7 +157,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "L"
+          "keys": "L",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -164,7 +172,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "Q"
+          "keys": "Q",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -178,7 +187,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "Enter"
+          "keys": "Enter",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -192,7 +202,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "V"
+          "keys": "V",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -206,7 +217,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "H"
+          "keys": "H",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -220,7 +232,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "Backspace"
+          "keys": "Backspace",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -229,49 +242,57 @@
       "ls.up": {
         "press": {
           "type": "keys",
-          "keys": "Up"
+          "keys": "Up",
+          "mode": "hold"
         }
       },
       "ls.right": {
         "press": {
           "type": "keys",
-          "keys": "Right"
+          "keys": "Right",
+          "mode": "hold"
         }
       },
       "ls.down": {
         "press": {
           "type": "keys",
-          "keys": "Down"
+          "keys": "Down",
+          "mode": "hold"
         }
       },
       "ls.left": {
         "press": {
           "type": "keys",
-          "keys": "Left"
+          "keys": "Left",
+          "mode": "hold"
         }
       },
       "rs.up": {
         "press": {
           "type": "keys",
-          "keys": "PageUp"
+          "keys": "PageUp",
+          "mode": "hold"
         }
       },
       "rs.right": {
         "press": {
           "type": "keys",
-          "keys": "-"
+          "keys": "-",
+          "mode": "hold"
         }
       },
       "rs.down": {
         "press": {
           "type": "keys",
-          "keys": "PageDown"
+          "keys": "PageDown",
+          "mode": "hold"
         }
       },
       "rs.left": {
         "press": {
           "type": "keys",
-          "keys": "NumAdd"
+          "keys": "NumAdd",
+          "mode": "hold"
         }
       }
     },
@@ -279,25 +300,29 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "LShift+A"
+          "keys": "LShift+A",
+          "mode": "hold"
         }
       },
       "east": {
         "press": {
           "type": "keys",
-          "keys": "LShift+D"
+          "keys": "LShift+D",
+          "mode": "hold"
         }
       },
       "west": {
         "press": {
           "type": "keys",
-          "keys": "LShift+R"
+          "keys": "LShift+R",
+          "mode": "hold"
         }
       },
       "north": {
         "press": {
           "type": "keys",
-          "keys": "LShift+N"
+          "keys": "LShift+N",
+          "mode": "hold"
         }
       },
       "leftshoulder": {
@@ -311,7 +336,8 @@
       "rightshoulder": {
         "press": {
           "type": "keys",
-          "keys": "LShift+W"
+          "keys": "LShift+W",
+          "mode": "hold"
         }
       },
       "lt": {
@@ -347,7 +373,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "LCtrl+1"
+          "keys": "LCtrl+1",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -361,7 +388,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "LCtrl+4"
+          "keys": "LCtrl+4",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -375,7 +403,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "LCtrl+2"
+          "keys": "LCtrl+2",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -389,7 +418,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "LCtrl+3"
+          "keys": "LCtrl+3",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400

@@ -29,7 +29,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       }
     }

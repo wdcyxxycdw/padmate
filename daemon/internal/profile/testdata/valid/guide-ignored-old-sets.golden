@@ -1,11 +1,11 @@
 name "旧格式里的 Xbox 键", schemaVersion 1
 layer base
-	south         /layers/base/south         label ""  press: keys A hold
+	south         /layers/base/south         label ""  press: keys A tap
 function key set function:back
 function key set function:start
-	east          /functionKeys/start/east   label ""  press: keys C hold
+	east          /functionKeys/start/east   label ""  press: keys C tap
 effective function set function
-	east          /functionKeys/start/east   label ""  press: keys C hold
+	east          /functionKeys/start/east   label ""  press: keys C tap
 10:14: warning: "guide" is ignored: padmate does not map the Xbox, PS or Home button (/functionKeys/back/guide)
 	> "guide": {"press": {"type": "keys", "key…
 11:65: warning: "guide" is ignored: padmate does not map the Xbox, PS or Home button (/functionKeys/start/guide)

@@ -45,7 +45,7 @@ func TestScriptClaimRemovesUnreachableWaiting(t *testing.T) {
 		{ID: 1, Control: control.West, Gesture: engine.GesturePress, Scope: "global"},
 		{ID: 2, Control: control.West, Scope: "global", Claim: true},
 	}}
-	p := compile(t, `"west":{"tap":{"type":"keys","keys":"A"},"hold":{"type":"keys","keys":"B"}}`)
+	p := compile(t, `"west":{"tap":{"type":"keys","keys":"A"},"hold":{"type":"keys","keys":"B","mode":"hold"}}`)
 	e := engine.New(p, r, engine.Options{Gestures: g})
 	run(t, e, r, "+west@0 -west@10 apply@300")
 	if len(g.events) != 1 || g.events[0].Time != 0 || r.String() != "" {
@@ -54,7 +54,7 @@ func TestScriptClaimRemovesUnreachableWaiting(t *testing.T) {
 }
 
 func TestAnalogCancelDoesNotReenterOnJitter(t *testing.T) {
-	p := compileAnalog(t, `{"ls":{"mode":"eightWay","directionDelayMs":20}}`, `"ls.right":{"press":{"type":"keys","keys":"R"}}`)
+	p := compileAnalog(t, `{"ls":{"mode":"eightWay","directionDelayMs":20}}`, `"ls.right":{"press":{"type":"keys","keys":"R","mode":"hold"}}`)
 	r := &recorder{}
 	e := engine.New(p, r, engine.Options{})
 	run(t, e, r, "leftx=28000@0 cancel@5 leftx=28001@6 apply@30 leftx=0@40 apply@60 leftx=28000@70 apply@90 leftx=0@100 apply@120")
@@ -64,7 +64,7 @@ func TestAnalogCancelDoesNotReenterOnJitter(t *testing.T) {
 }
 
 func TestAnalogReloadSettlesChangedVirtualControls(t *testing.T) {
-	bindings := `"ls.up":{"press":{"type":"keys","keys":"U"}},"ls.right":{"press":{"type":"keys","keys":"R"}},"ls.upright":{"press":{"type":"keys","keys":"D"}}`
+	bindings := `"ls.up":{"press":{"type":"keys","keys":"U","mode":"hold"}},"ls.right":{"press":{"type":"keys","keys":"R","mode":"hold"}},"ls.upright":{"press":{"type":"keys","keys":"D","mode":"hold"}}`
 	r := new(recorder)
 	e := engine.New(compileAnalog(t, `{"ls":{"mode":"standard","directionDelayMs":1}}`, bindings), r, engine.Options{})
 	axisStep(e, r, control.LeftX, 24000, 0)

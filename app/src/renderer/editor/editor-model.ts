@@ -15,7 +15,7 @@ import type {
 import { macroName } from "../../shared/macro-names";
 import { PROFILE_SCHEMA_VERSION } from "../../shared/profile-version";
 import { isEmptyStep, stepsAction } from "./sequence-model";
-import { mediaKeysText } from "./shortcut-keys";
+import { defaultKeysMode, mediaKeysText } from "./shortcut-keys";
 
 export { macroName };
 
@@ -872,16 +872,28 @@ export function tapGestureFor(binding: ProfileBinding): "press" | "tap" {
 }
 
 /**
- * A shortcut as the drawer writes it (ADR-0013): held while the button is
- * held (no mode, which is hold for a press or a hold and one tap for the
- * other gestures) and without repeat. The same action when it is anything
- * else, a list of shortcuts included, which needs the mode "tap" it has.
+ * A shortcut as the drawer writes it on gesture (ADR-0013): without repeat,
+ * and with a mode only when it differs from the default of the gesture and the
+ * shortcut (defaultKeysMode), which a press or a hold lets the user choose
+ * (点按 or 长按) and the other gestures never do. So choosing the default
+ * writes none, and a choice survives a new shortcut until it is the default
+ * of that one. The same action when it is anything else, a list of shortcuts
+ * included, which needs the mode "tap" it has.
  */
-export function holdShortcut(action: ProfileAction): ProfileAction {
+export function settleShortcut(
+  gesture: Gesture,
+  action: ProfileAction,
+): ProfileAction {
   if (action.type !== "keys" || Array.isArray(action.keys)) return action;
-  if (action.mode === undefined && action.repeat === undefined) return action;
-  const { mode: _mode, repeat: _repeat, ...plain } = action;
-  return plain;
+  const { mode, repeat: _repeat, ...plain } = action;
+  const keeps =
+    mode !== undefined &&
+    (gesture === "press" || gesture === "hold") &&
+    mode !== defaultKeysMode(gesture, { keys: action.keys });
+  const settled: ProfileAction = keeps ? { ...plain, mode } : plain;
+  const same =
+    action.repeat === undefined && (keeps ? true : mode === undefined);
+  return same ? action : settled;
 }
 
 /** Actions a tap can run as a press can: the others need a press or a hold. */
@@ -907,7 +919,7 @@ export function settleTap(binding: ProfileBinding): ProfileBinding {
   const action = binding[from];
   if (!action || from === to) return binding;
   if (to === "tap" && !tapActions.has(action.type)) return binding;
-  const moved = holdShortcut(action);
+  const moved = settleShortcut(to, action);
   return Object.fromEntries(
     Object.entries(binding).map(([key, value]) =>
       key === from ? [to, moved] : [key, value],

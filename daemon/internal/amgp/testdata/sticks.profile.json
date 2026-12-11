@@ -33,55 +33,64 @@
       "lt": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       },
       "ls.up": {
         "press": {
           "type": "keys",
-          "keys": "Up"
+          "keys": "Up",
+          "mode": "hold"
         }
       },
       "ls.upright": {
         "press": {
           "type": "keys",
-          "keys": "Up"
+          "keys": "Up",
+          "mode": "hold"
         }
       },
       "ls.right": {
         "press": {
           "type": "keys",
-          "keys": "Right"
+          "keys": "Right",
+          "mode": "hold"
         }
       },
       "ls.downright": {
         "press": {
           "type": "keys",
-          "keys": "Down"
+          "keys": "Down",
+          "mode": "hold"
         }
       },
       "ls.down": {
         "press": {
           "type": "keys",
-          "keys": "Down"
+          "keys": "Down",
+          "mode": "hold"
         }
       },
       "ls.downleft": {
         "press": {
           "type": "keys",
-          "keys": "Down"
+          "keys": "Down",
+          "mode": "hold"
         }
       },
       "ls.left": {
         "press": {
           "type": "keys",
-          "keys": "Left"
+          "keys": "Left",
+          "mode": "hold"
         }
       },
       "ls.upleft": {
         "press": {
           "type": "keys",
-          "keys": "Up"
+          "keys": "Up",
+          "mode": "hold"
         }
       },
       "ls.outer": {
@@ -93,31 +102,36 @@
       "rs.up": {
         "press": {
           "type": "keys",
-          "keys": "U"
+          "keys": "U",
+          "mode": "hold"
         }
       },
       "rs.upright": {
         "press": {
           "type": "keys",
-          "keys": "I"
+          "keys": "I",
+          "mode": "hold"
         }
       },
       "rs.downright": {
         "press": {
           "type": "keys",
-          "keys": "L"
+          "keys": "L",
+          "mode": "hold"
         }
       },
       "rs.downleft": {
         "press": {
           "type": "keys",
-          "keys": "K"
+          "keys": "K",
+          "mode": "hold"
         }
       },
       "rs.upleft": {
         "press": {
           "type": "keys",
-          "keys": "J"
+          "keys": "J",
+          "mode": "hold"
         }
       },
       "rs.outer": {
@@ -131,13 +145,15 @@
       "ls.up": {
         "press": {
           "type": "keys",
-          "keys": "F1"
+          "keys": "F1",
+          "mode": "hold"
         }
       },
       "ls.upright": {
         "press": {
           "type": "keys",
-          "keys": "F2"
+          "keys": "F2",
+          "mode": "hold"
         }
       }
     }

@@ -7,6 +7,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/wdcyxxycdw/padmate/daemon/internal/keys"
+	"github.com/wdcyxxycdw/padmate/daemon/internal/profile"
 )
 
 // A button's slot list is cut into zones at the slots that change when the
@@ -354,6 +355,13 @@ func (cv *converter) zone(at loc, z *zone, holds bool, btn *buttonModel) zoneAct
 			act.action.set("repeat", newObj().set("style", "tap").set("delayMs", 0).set("rateHz", rate))
 		case holds:
 			act.held = true
+			// AntiMicroX holds the keys until the button is released. Press and
+			// hold gestures only default to hold for some chords, so say it for
+			// the others.
+			if chord, err := keys.Parse(spec); err == nil &&
+				profile.DefaultMode(profile.GesturePress, chord, false, false) != profile.ModeHold {
+				act.action.set("mode", "hold")
+			}
 		}
 	}
 	if hasFactor {

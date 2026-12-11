@@ -42,7 +42,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 500,
@@ -124,7 +125,8 @@
       "leftstick": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       },
       "rightstick": {
@@ -139,7 +141,8 @@
       "misc1": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       }
     }

@@ -29,49 +29,57 @@
       "dpad.up": {
         "press": {
           "type": "keys",
-          "keys": "Up"
+          "keys": "Up",
+          "mode": "hold"
         }
       },
       "dpad.upright": {
         "press": {
           "type": "keys",
-          "keys": "PageUp"
+          "keys": "PageUp",
+          "mode": "hold"
         }
       },
       "dpad.downleft": {
         "press": {
           "type": "keys",
-          "keys": "End"
+          "keys": "End",
+          "mode": "hold"
         }
       },
       "ls.up": {
         "press": {
           "type": "keys",
-          "keys": "W"
+          "keys": "W",
+          "mode": "hold"
         }
       },
       "ls.upright": {
         "press": {
           "type": "keys",
-          "keys": "E"
+          "keys": "E",
+          "mode": "hold"
         }
       },
       "ls.right": {
         "press": {
           "type": "keys",
-          "keys": "D"
+          "keys": "D",
+          "mode": "hold"
         }
       },
       "rs.up": {
         "press": {
           "type": "keys",
-          "keys": "Up"
+          "keys": "Up",
+          "mode": "hold"
         }
       },
       "rs.upleft": {
         "press": {
           "type": "keys",
-          "keys": "Home"
+          "keys": "Home",
+          "mode": "hold"
         }
       }
     }

@@ -30,21 +30,24 @@
         "label": "Line one Line two tab",
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       },
       "east": {
         "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
         "press": {
           "type": "keys",
-          "keys": "B"
+          "keys": "B",
+          "mode": "hold"
         }
       },
       "west": {
         "label": "<b>&amp;</b>",
         "press": {
           "type": "keys",
-          "keys": "C"
+          "keys": "C",
+          "mode": "hold"
         }
       }
     }

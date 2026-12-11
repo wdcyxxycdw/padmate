@@ -57,25 +57,25 @@ func runDeadlines(t testing.TB, e *engine.Engine, r *recorder, script string) {
 }
 
 func TestRecognizerGestures(t *testing.T) {
-	const pair = `"west":{"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"E"}}`
+	const pair = `"west":{"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`
 	const south = `"south":{"press":{"type":"keys","keys":"Ctrl+Z","mode":"tap"}}`
 	const (
-		westPair      = `"west":{"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E"}}`
-		northPair     = `"north":{"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"F15"}}`
+		westPair      = `"west":{"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`
+		northPair     = `"north":{"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"F15","mode":"hold"}}`
 		southDouble   = `"south":{"tap":{"type":"keys","keys":"Ctrl+Z"},"doubleTap":{"type":"keys","keys":"F16"}}`
-		timeOnlyUp    = `"dpad.up":{"policy":"timeOnly","tap":{"type":"keys","keys":"F18"},"hold":{"type":"keys","keys":"F19"}}`
-		timeOnlyUp400 = `"dpad.up":{"policy":"timeOnly","timing":{"holdMs":400},"tap":{"type":"keys","keys":"F18"},"hold":{"type":"keys","keys":"F19"}}`
+		timeOnlyUp    = `"dpad.up":{"policy":"timeOnly","tap":{"type":"keys","keys":"F18"},"hold":{"type":"keys","keys":"F19","mode":"hold"}}`
+		timeOnlyUp400 = `"dpad.up":{"policy":"timeOnly","timing":{"holdMs":400},"tap":{"type":"keys","keys":"F18"},"hold":{"type":"keys","keys":"F19","mode":"hold"}}`
 		westMulti     = `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"}}`
-		westMultiHold = `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E"}}`
-		eastA         = `"east":{"press":{"type":"keys","keys":"A"}}`
+		westMultiHold = `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`
+		eastA         = `"east":{"press":{"type":"keys","keys":"A","mode":"hold"}}`
 		// The first repeat is at 30 (10) ms after the press, then one every
 		// max(1 s / 50, tapPressMs + tapGapMs) = 40 ms.
 		eastRepeat30 = `"east":{"press":{"type":"keys","keys":"F13","mode":"hold","repeat":{"delayMs":30,"rateHz":50}}}`
 		eastRepeat10 = `"east":{"press":{"type":"keys","keys":"F13","mode":"hold","repeat":{"delayMs":10,"rateHz":50}}}`
 		// A press action (hold mode by default) next to tap and hold.
-		westPressLCtrl = `"west":{"press":{"type":"keys","keys":"LCtrl"},"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E"}}`
+		westPressLCtrl = `"west":{"press":{"type":"keys","keys":"LCtrl"},"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`
 		westPressShift = `"west":{"press":{"type":"keys","keys":"Shift"},"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"Shift"}}`
-		westMultiLCtrl = `"west":{"press":{"type":"keys","keys":"LCtrl"},"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E"}}`
+		westMultiLCtrl = `"west":{"press":{"type":"keys","keys":"LCtrl"},"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`
 		southZ         = `"south":{"press":{"type":"keys","keys":"Z","mode":"tap"}}`
 	)
 	for _, tc := range []struct{ name, bindings, steps, want string }{
@@ -83,7 +83,7 @@ func TestRecognizerGestures(t *testing.T) {
 		{"release only", `"east":{"release":{"type":"keys","keys":"B"}}`, "+east@0 -east@10", "@10 tap decl/1 B 20ms"},
 		{"tap only waits for release", `"west":{"tap":{"type":"keys","keys":"B"}}`, "+west@0 wait@300 -west@310", "@310 tap decl/1 B 20ms"},
 		{"tap only does not block another control", `"west":{"tap":{"type":"keys","keys":"B"}},` + south, "+west@0 +south@10 -south@20 -west@30", "@10 tap decl/2 Ctrl+Z 20ms, @30 tap decl/1 B 20ms"},
-		{"hold only immediate", `"west":{"hold":{"type":"keys","keys":"E"}}`, "+west@0 -west@10", "@0 down decl/1 E, @10 up decl/1 E"},
+		{"hold only immediate", `"west":{"hold":{"type":"keys","keys":"E","mode":"hold"}}`, "+west@0 -west@10", "@0 down decl/1 E, @10 up decl/1 E"},
 		{"tap before threshold", pair, "+west@0 -west@249", "@249 tap decl/1 B 20ms"},
 		{"hold at threshold", pair, "+west@0 -west@250", "@250 down decl/1 E, @250 up decl/1 E"},
 		{"balanced nested", pair + "," + south, "+west@0 +south@30 -south@50 -west@80", "@50 down decl/1 E, @50 tap decl/2 Ctrl+Z 20ms, @80 up decl/1 E"},
@@ -92,16 +92,16 @@ func TestRecognizerGestures(t *testing.T) {
 		{"auto modifier prefers hold", strings.Replace(pair, `"keys":"E"`, `"keys":"Shift"`, 1) + "," + south, "+west@0 +south@30 -south@50 -west@80", "@30 down decl/1 Shift, @30 tap decl/2 Ctrl+Z 20ms, @80 up decl/1 Shift"},
 		{"other release is not interrupt", pair + "," + south, "+south@0 +west@30 -south@50 -west@80", "@0 tap decl/1 Ctrl+Z 20ms, @80 tap decl/2 B 20ms"},
 		{"pause cancels buffered edges", pair + "," + south, "+west@0 +south@30 pause@40 -west@50 -south@60 resume@70 wait@500", ""},
-		{"press plus hold releases both", `"west":{"press":{"type":"keys","keys":"Shift"},"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"E"}}`, "+west@0 wait@250 -west@300", "@0 down decl/1 Shift, @250 down decl/1 E, @300 up decl/1 E, @300 up decl/1 Shift"},
-		{"press plus short tap releases press", `"west":{"press":{"type":"keys","keys":"Shift"},"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"E"}}`, "+west@0 -west@10", "@0 down decl/1 Shift, @10 tap decl/1 B 20ms, @10 up decl/1 Shift"},
-		{"multi hold first hold does not tap", `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E"}}`, "+west@0 -west@300 wait@1000", "@250 down decl/1 E, @300 up decl/1 E"},
-		{"multi hold second short press", `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E"}}`, "+west@0 -west@10 +west@100 -west@110 wait@1000", "@110 tap decl/1 F14 20ms"},
+		{"press plus hold releases both", `"west":{"press":{"type":"keys","keys":"Shift"},"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`, "+west@0 wait@250 -west@300", "@0 down decl/1 Shift, @250 down decl/1 E, @300 up decl/1 E, @300 up decl/1 Shift"},
+		{"press plus short tap releases press", `"west":{"press":{"type":"keys","keys":"Shift"},"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`, "+west@0 -west@10", "@0 down decl/1 Shift, @10 tap decl/1 B 20ms, @10 up decl/1 Shift"},
+		{"multi hold first hold does not tap", `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`, "+west@0 -west@300 wait@1000", "@250 down decl/1 E, @300 up decl/1 E"},
+		{"multi hold second short press", `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`, "+west@0 -west@10 +west@100 -west@110 wait@1000", "@110 tap decl/1 F14 20ms"},
 		{"multi timer cannot fire during next press", `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"}}`, "+west@0 -west@10 +west@100 -west@400 wait@1000", "@400 tap decl/1 F14 20ms"},
 		{"invalid press cannot interrupt", pair, "+west@0 -west@30", "@30 tap decl/1 B 20ms"},
 		{"missing lower tap consumes", `"west":{"doubleTap":{"type":"keys","keys":"F14"}}`, "+west@0 -west@10 wait@300", ""},
 		{"double completes immediately", `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"}}`, "+west@0 -west@10 +west@100 -west@110 wait@600", "@110 tap decl/1 F14 20ms"},
 		{"other press commits waiting tap", `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"}},` + south, "+west@0 -west@10 +south@40 -south@50 wait@600", "@40 tap decl/1 F13 20ms, @40 tap decl/2 Ctrl+Z 20ms"},
-		{"multi hold has no delayed tap", `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E"}}`, "+west@0 -west@10 +west@100 wait@350 -west@400 wait@900", "@350 down decl/1 E, @400 up decl/1 E"},
+		{"multi hold has no delayed tap", `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`, "+west@0 -west@10 +west@100 wait@350 -west@400 wait@900", "@350 down decl/1 E, @400 up decl/1 E"},
 		{"pause cancels waiting tap", `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"}}`, "+west@0 -west@10 pause@30 resume@40 wait@900", ""},
 		// north's first release waits in the buffer behind dpad.up's
 		// pending gesture after north's press was replayed. It
@@ -110,7 +110,7 @@ func TestRecognizerGestures(t *testing.T) {
 		// release of north follow it. That release decides north's tap,
 		// ahead of west's release, which came before it, but lets Shift up
 		// only after west's E, in order.
-		{"buffered release of a dispatched control", `"west":{"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E"}},` +
+		{"buffered release of a dispatched control", `"west":{"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E","mode":"hold"}},` +
 			`"north":{"press":{"type":"keys","keys":"Shift"},"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"Shift"}},` +
 			timeOnlyUp,
 			"+west@0 +north@10 +dpad.up@20 -north@30 +north@40 -west@50 -north@60 -dpad.up@70 wait@1000",
@@ -134,7 +134,7 @@ func TestRecognizerGestures(t *testing.T) {
 		{"double tap behind timeOnly", westPair + "," + timeOnlyUp + "," + southDouble,
 			"+west@0 +south@10 +dpad.up@20 -south@30 +south@40 -south@60 -west@500 -dpad.up@510 wait@1000",
 			"@30 down decl/1 E, @270 down decl/3 F19, @270 tap decl/2 F16 20ms, @500 up decl/1 E, @510 up decl/3 F19"},
-		{"double tap behind balanced", westPair + "," + northPair + "," + southDouble + `,"east":{"press":{"type":"keys","keys":"A"}}`,
+		{"double tap behind balanced", westPair + "," + northPair + "," + southDouble + `,"east":{"press":{"type":"keys","keys":"A","mode":"hold"}}`,
 			"+west@0 +south@10 +north@20 +east@25 -south@30 +south@40 -south@50 -east@60 -north@70 -west@80 wait@1000",
 			"@30 down decl/1 E, @50 down decl/3 F15, @50 down decl/4 A, @50 tap decl/2 F16 20ms, @60 up decl/4 A, @70 up decl/3 F15, @80 up decl/1 E"},
 		// south's first release goes at once (nothing is buffered), and its
@@ -225,7 +225,7 @@ func TestRecognizerGestures(t *testing.T) {
 			"@0 down decl/1 Shift, @20 tap decl/1 B 20ms, @20 tap decl/2 Z 20ms, @20 up decl/1 Shift"},
 		// So does west's release action: it taps after south's press,
 		// which came before the release.
-		{"release action after a captured press", `"west":{"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E"},"release":{"type":"keys","keys":"F17"}},` + southZ,
+		{"release action after a captured press", `"west":{"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E","mode":"hold"},"release":{"type":"keys","keys":"F17"}},` + southZ,
 			"+west@0 +south@10 -west@20 -south@30",
 			"@20 tap decl/1 F13 20ms, @20 tap decl/2 Z 20ms, @20 tap decl/1 F17 20ms"},
 		// west's release ends its pending gesture, but opens the window only
@@ -266,8 +266,8 @@ func TestRecognizerGestures(t *testing.T) {
 // too, and south's press finds nav's binding, as the edges came.
 func TestBufferedLayerRelease(t *testing.T) {
 	prog := compileLayers(t, `{"schemaVersion":0,"name":"t","layers":{"base":{`+
-		`"west":{"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E"}},`+
-		`"north":{"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"F15"}},`+
+		`"west":{"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E","mode":"hold"}},`+
+		`"north":{"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"F15","mode":"hold"}},`+
 		`"leftshoulder":{"press":{"type":"layer","layer":"nav","op":"hold"}},`+
 		`"south":{"press":{"type":"keys","keys":"A","mode":"tap"}}},`+
 		`"nav":{"south":{"press":{"type":"keys","keys":"C","mode":"tap"}}}}}`)
@@ -285,7 +285,7 @@ func TestBufferedLayerRelease(t *testing.T) {
 // it finds nav's binding.
 func TestTapKeepsPressLayer(t *testing.T) {
 	prog := compileLayers(t, `{"schemaVersion":0,"name":"t","layers":{"base":{`+
-		`"west":{"press":{"type":"layer","layer":"nav","op":"hold"},"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E"}},`+
+		`"west":{"press":{"type":"layer","layer":"nav","op":"hold"},"tap":{"type":"keys","keys":"F13"},"hold":{"type":"keys","keys":"E","mode":"hold"}},`+
 		`"south":{"press":{"type":"keys","keys":"A","mode":"tap"}}},`+
 		`"nav":{"south":{"press":{"type":"keys","keys":"C","mode":"tap"}}}}}`)
 	r := &recorder{}
@@ -444,7 +444,7 @@ func TestLatchClearsOnCancel(t *testing.T) {
 }
 
 func TestTimingScopesAndExplicitZero(t *testing.T) {
-	src := `{"schemaVersion":0,"name":"timing","timing":{"holdMs":7,"multiTapMs":9,"tapPressMs":3,"tapGapMs":4},"layers":{"base":{"west":{"timing":{"holdMs":11,"multiTapMs":13,"tapPressMs":5,"tapGapMs":6},"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"E"}},"east":{"timing":{"holdMs":0,"multiTapMs":0,"tapPressMs":0,"tapGapMs":0},"tap":{"type":"keys","keys":"A"},"hold":{"type":"keys","keys":"D"}}}}}`
+	src := `{"schemaVersion":0,"name":"timing","timing":{"holdMs":7,"multiTapMs":9,"tapPressMs":3,"tapGapMs":4},"layers":{"base":{"west":{"timing":{"holdMs":11,"multiTapMs":13,"tapPressMs":5,"tapGapMs":6},"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"E","mode":"hold"}},"east":{"timing":{"holdMs":0,"multiTapMs":0,"tapPressMs":0,"tapGapMs":0},"tap":{"type":"keys","keys":"A"},"hold":{"type":"keys","keys":"D","mode":"hold"}}}}}`
 	p, ds := profile.Parse([]byte(src))
 	if p == nil || ds.HasErrors() {
 		t.Fatalf("Parse: %v", ds)

@@ -24,12 +24,12 @@ import (
 // on east, start and rt in the base layer, which under their function key
 // are ignored.
 const fnTestProfile = `{"schemaVersion":1,"name":"fn","layers":{"base":{
-  "south":{"press":{"type":"keys","keys":"A"}},
-  "east":{"press":{"type":"keys","keys":"B"}},
-  "start":{"press":{"type":"keys","keys":"S"}},
-  "back":{"press":{"type":"keys","keys":"V"}},
-  "rt":{"press":{"type":"keys","keys":"E"}}}},
- "functionSet":{"south":{"press":{"type":"keys","keys":"F1"}}}}`
+  "south":{"press":{"type":"keys","keys":"A","mode":"hold"}},
+  "east":{"press":{"type":"keys","keys":"B","mode":"hold"}},
+  "start":{"press":{"type":"keys","keys":"S","mode":"hold"}},
+  "back":{"press":{"type":"keys","keys":"V","mode":"hold"}},
+  "rt":{"press":{"type":"keys","keys":"E","mode":"hold"}}}},
+ "functionSet":{"south":{"press":{"type":"keys","keys":"F1","mode":"hold"}}}}`
 
 // GUIDs of a Joy-Con 2 (R) and of a pair (vendor 057e, product 2066 and 2068),
 // which input.FamilyOf and padfamily read as a single right Joy-Con and a pair.
