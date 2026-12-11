@@ -3,5 +3,5 @@
 +south@0 -south@1000
 +east@1100 -east@2100
 +west@2200 -west@3200
-# The hold fires after the hold time, then taps once.
+# A hold with no other gesture fires at the press, and taps once too.
 +north@3300 -north@4300
