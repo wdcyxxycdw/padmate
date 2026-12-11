@@ -144,6 +144,9 @@ type Input struct {
 	// of the key that was held when it came, not of the one held when it is
 	// replayed.
 	fn control.Control
+	// sticky says that fn is the pending function key of a tap
+	// (function_keys.go), which this press used up, not one held.
+	sticky bool
 }
 
 // Output receives the engine's key commands. The slot forwards them to the
@@ -314,6 +317,11 @@ type Engine struct {
 	// Reload with the same function key keep it, and Reset and a Reload that
 	// changes the key clear it.
 	fnActive control.Control
+	// sticky is the sticky function key of the controller: a tap of the
+	// function key makes the next press look up the function set
+	// (function_keys.go). Its timeout belongs to the controller, so Reload and
+	// Reset keep it; CancelAll, and so Pause, Reload and Reset, clear the rest.
+	sticky fnSticky
 	// The stick calibration of the controller: calSrc as set, cal what
 	// the sticks recognize with, calIgnored the sticks whose calibration does
 	// not hold with the program. They belong to the controller, so Reload and
@@ -397,6 +405,10 @@ type ctlState struct {
 	precision float64
 	// hints is whether this cycle holds a HUD hints action (hints.go).
 	hints bool
+	// sticky is whether the press of this cycle used up the pending function
+	// key of a tap (function_keys.go): the next taps of its multi-tap window
+	// look up the function set too.
+	sticky bool
 }
 
 type multiState struct {
@@ -573,6 +585,9 @@ func (e *Engine) stepButton(t clock.Time, c control.Control, down, suppressActio
 		return
 	}
 	in.fn = e.fnActive
+	if down {
+		in.fn, in.sticky = e.pressFunction(t)
+	}
 	if e.inputOnly {
 		if e.button != nil {
 			e.button(ButtonEvent{Time: t, Control: c, Down: down})
@@ -581,7 +596,7 @@ func (e *Engine) stepButton(t clock.Time, c control.Control, down, suppressActio
 	}
 	consumed := false
 	if e.button != nil {
-		consumed = e.button(ButtonEvent{Time: t, Control: c, Down: down, Scope: e.InputScope(c)})
+		consumed = e.button(ButtonEvent{Time: t, Control: c, Down: down, Scope: e.inputScope(c, in.fn)})
 		in.SuppressActions = in.SuppressActions || consumed
 	}
 	if e.buttonObserver != nil {
@@ -1121,7 +1136,7 @@ replay:
 		e.commitMultiDue(now, in.T)
 		if in.Down {
 			e.flushMultiOnPress(now, in.Control)
-			e.press(now, in.T, in.Control, in.fn)
+			e.press(now, in.T, in.Control, in.fn, in.sticky)
 		} else if e.ctl[in.Control].down {
 			e.release(now, in)
 		}
@@ -1333,7 +1348,7 @@ func firstChord(a *profile.Action) keys.Chord {
 
 // lookup finds the binding that a press of c finds now (ARCHITECTURE §7.3).
 func (e *Engine) lookup(c control.Control, g Gesture) (string, *profile.Binding, *profile.Action, bool) {
-	return e.lookupWith(c, g, e.fnActive)
+	return e.lookupWith(c, g, e.functionFor())
 }
 
 // lookupWith is lookup with the function key fn, control.Invalid for none, as
@@ -1418,6 +1433,9 @@ func (e *Engine) nextDeadline(settle bool) (clock.Time, bool) {
 			}
 		}
 	}
+	if e.sticky.pending {
+		take(e.sticky.deadline)
+	}
 	for i := range e.sticks {
 		if e.sticks[i].pendingSet {
 			take(e.sticks[i].deadline)
@@ -1437,6 +1455,9 @@ func (e *Engine) nextDeadline(settle bool) (clock.Time, bool) {
 
 // Apply dispatches due work once; late repeats do not produce catch-up bursts.
 func (e *Engine) Apply(now clock.Time) {
+	if e.sticky.pending && e.sticky.deadline <= now {
+		e.expireSticky()
+	}
 	for i := range e.sticks {
 		s := &e.sticks[i]
 		if s.pendingSet && s.deadline <= now {
@@ -1536,9 +1557,13 @@ func (e *Engine) cancelAll(now clock.Time, lockPointer bool) {
 		st.layerHoldsN = 0
 		st.precision = 0
 		st.hints = false
+		st.sticky = false
 		st.pending = false
 		st.deadline = 0
 	}
+	// A pending tap of the function key ends unused, and a tap the key is in
+	// the middle of no longer counts: its release leaves nothing pending.
+	e.sticky = fnSticky{timeout: e.sticky.timeout}
 	// A multi-tap window is dropped, not committed. The press that opened it
 	// waited for its end, so a cycle that nothing has answered is canceled here
 	// as a held one is above (ReasonCancel); it holds nothing.
@@ -1673,8 +1698,14 @@ func (e *Engine) Reset(now clock.Time) {
 // press starts a cycle for control c, which is up, and runs its press
 // action. While paused the cycle ends as it starts, as if CancelAll had
 // ended it.
-func (e *Engine) press(now, raw clock.Time, c, fn control.Control) {
+func (e *Engine) press(now, raw clock.Time, c, fn control.Control, sticky bool) {
 	st := &e.ctl[c]
+	// The next tap of a multi-tap window that a pending function key opened
+	// looks up the function set too: the tap of the function key was for the
+	// whole gesture (function_keys.go).
+	if m := &e.multi[c]; fn == control.Invalid && m.count > 0 && m.state.sticky {
+		fn, sticky = e.prog.fnKey, true
+	}
 	level, b, a, blocked := e.lookupWith(c, GesturePress, fn)
 	var plan *gesturePlan
 	if e.gestures != nil {
@@ -1721,7 +1752,7 @@ func (e *Engine) press(now, raw clock.Time, c, fn control.Control) {
 		e.cycle++
 		cycle = e.cycle
 	}
-	*st = ctlState{down: true, cycle: cycle, canceled: e.paused, gesture: GesturePress, level: level, binding: b, tapCount: count, plan: plan, started: raw}
+	*st = ctlState{down: true, cycle: cycle, canceled: e.paused, gesture: GesturePress, level: level, binding: b, tapCount: count, plan: plan, started: raw, sticky: sticky}
 	if e.paused {
 		e.decide(now, c, EdgeDown, st, nil, OwnerID{}, ReasonPaused)
 		return

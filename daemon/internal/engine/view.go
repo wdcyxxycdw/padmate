@@ -18,13 +18,18 @@ type View struct {
 	// function set first (ActiveFunctionKey), control.Invalid when it is not
 	// held (profiles.explain, ADR-0016).
 	FunctionKey control.Control
+	// FunctionPending is set while a tap of the function key leaves its set
+	// pending for the next press (the sticky function key, FunctionPending of
+	// the Engine): that press looks its control up in the function set, as
+	// while the key is held. FunctionKey is control.Invalid then.
+	FunctionPending bool
 	// ProgramFunctionKey is the function key of the Program the engine runs,
 	// held or not: the controller of the slot has this one (ADR-0017).
 	ProgramFunctionKey control.Control
 }
 
 func (e *Engine) View() View {
-	v := View{Profile: e.prog.prof.Name, Layers: e.LayerState(), FunctionKey: e.fnActive, ProgramFunctionKey: e.prog.fnKey}
+	v := View{Profile: e.prog.prof.Name, Layers: e.LayerState(), FunctionKey: e.fnActive, FunctionPending: e.sticky.pending, ProgramFunctionKey: e.prog.fnKey}
 	name := v.Layers.Base
 	if n := len(v.Layers.Overlays); n > 0 {
 		name = v.Layers.Overlays[n-1]
