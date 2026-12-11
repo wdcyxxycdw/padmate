@@ -503,12 +503,32 @@ func resolveTiming(w *wireTiming) Timing {
 	return t
 }
 
-// gestureDefaults is the mode of a keys action that does not set one, by
-// gesture (ARCHITECTURE §10.3).
-var gestureDefaults = map[Gesture]Mode{
-	GesturePress:   ModeHold,
-	GestureRelease: ModeTap, GestureTap: ModeTap, GestureDoubleTap: ModeTap,
-	GestureTripleTap: ModeTap, GestureQuadTap: ModeTap, GestureHold: ModeHold,
+// spaceKey is the Space key, which a press or a hold keeps down by default.
+var spaceKey = keys.MustParse("Space").Key()
+
+// DefaultMode is the mode of a keys action on gesture g that does not set
+// one (ARCHITECTURE §10.3), for the shortcut, or the list of shortcuts, seq.
+// Release, tap and the multi-taps tap. A press or a hold holds a shortcut of
+// modifiers only (such as "Shift" or "Ctrl+Alt"), Space alone, a mouse button
+// with or without modifiers, and any shortcut with a repeat; it taps the
+// rest: other shortcuts (such as "Ctrl+Z" or "Ctrl+Space"), a list of them,
+// a wheel notch. A repeat whose style is "tap" makes the default "tap" again;
+// the parser applies that after this.
+func DefaultMode(g Gesture, seq []keys.Chord, repeat bool) Mode {
+	if g != GesturePress && g != GestureHold {
+		return ModeTap
+	}
+	if repeat {
+		return ModeHold
+	}
+	if len(seq) != 1 {
+		return ModeTap
+	}
+	k := seq[0].Key()
+	if k.IsModifier() || k.IsMouseButton() || (k == spaceKey && seq[0].Mods() == 0) {
+		return ModeHold
+	}
+	return ModeTap
 }
 
 // action resolves the action of gesture g at id, whose node is n, and
@@ -640,7 +660,7 @@ func (r *resolver) action(id string, c control.Control, n *node, w *wireAction, 
 	if isSequence {
 		a.Sequence = seq
 	}
-	a.Mode = gestureDefaults[g]
+	a.Mode = DefaultMode(g, seq, w.Repeat != nil)
 	if w.Mode != nil {
 		m, ok := parseMode(*w.Mode)
 		if !ok {
