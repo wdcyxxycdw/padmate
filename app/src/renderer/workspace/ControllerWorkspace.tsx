@@ -25,8 +25,9 @@ import {
   swapView,
 } from "../editor/editor-model";
 import type { EditorStore } from "../editor/editor-store";
-import { withInherited } from "../editor/inheritance";
+import { withInherited, writeBack } from "../editor/inheritance";
 import { effectiveView, viewRegistrations } from "../editor/key-view";
+import { swapBindings, swapKey } from "../editor/swap";
 import { useUndoShortcuts } from "../editor/undo-shortcuts";
 import type { Translate } from "../i18n";
 import { calibrationStick } from "../pages/settings/calibration-model";
@@ -386,6 +387,33 @@ export function ControllerWorkspace({
     if (control === undefined || !isIgnoredControl(control, functionKey))
       onSelect(control);
   };
+  // Dragging a chip onto another swaps the two keys of the set on show; not
+  // while the page cannot edit, and not for a key a script has taken over.
+  const editable = useStore(
+    editor,
+    (value) => !!value.draft && !value.busy && !value.readOnly,
+  );
+  const canSwap = (control: string) => {
+    if (!editable || swapKey(control, functionKey) === null) return false;
+    const chip = chips[control];
+    // A greyed chip of the function set shows the usual keys' script, which
+    // does not reach a key the set binds.
+    return (
+      !chip || chip.inherited || (chip.state !== "script" && !chip.scriptOwned)
+    );
+  };
+  const swapControls = (from: string, to: string) => {
+    const a = swapKey(from, functionKey);
+    const b = swapKey(to, functionKey);
+    const state = editor.getState();
+    if (!a || !b || !state.draft) return;
+    // As the drawer edits: the set on show stands where the base layer does,
+    // with what it takes from the parent, and goes back the same way.
+    const shown = swapView(withInherited(state.draft, state.parent), view);
+    const next = swapBindings(shown, a, b);
+    if (next === shown) return;
+    state.edit(writeBack(state.draft, state.parent, swapView(next, view)));
+  };
   const close = () => {
     // Return focus to the chip of the closed control, where editing started.
     const chip = open
@@ -413,6 +441,8 @@ export function ControllerWorkspace({
           chips={chips}
           hint={!open && !notice && !previewing}
           functionKey={functionKey}
+          canSwap={canSwap}
+          onSwapControls={swapControls}
         />
         {/* The key preview above the notice, where the hint is. */}
         <div className="workspace-bottom">
