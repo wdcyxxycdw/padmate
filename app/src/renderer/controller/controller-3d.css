@@ -678,23 +678,22 @@
 }
 
 /*
- * Dragging a chip onto another swaps their keys (chip-swap.ts). The dragged chip
- * follows the pointer by the `translate` property (the chips place themselves
- * with transform) and lets the pointer through to the chip below; no motion
- * of its own, so nothing to switch off for reduced motion.
+ * Dragging a chip onto another swaps their keys (chip-swap.ts). The chip being
+ * dragged stays where it is; a small picture of it follows the pointer
+ * (.stage-swap-ghost). On a controller with a function key every chip that
+ * takes part is split in two halves while dragging, the usual set on the left
+ * and the function set on the right, over the chip (hidden, so it keeps its
+ * size and nothing moves). No motion of its own, so nothing to switch off for
+ * reduced motion.
  */
 .controller-3d[data-swapping],
 .controller-3d[data-swapping] .stage-chip {
   cursor: grabbing;
   user-select: none;
 }
-.stage-chip[data-dragging] {
-  z-index: 3;
+.stage-chip[data-drag-source] {
   border-color: var(--accent);
   background: var(--accent-bg);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-  pointer-events: none;
-  transition: none;
 }
 .stage-chip[data-drop-target] {
   outline: 1px dashed var(--accent);
@@ -705,6 +704,87 @@
   background: var(--accent-bg);
   outline-style: solid;
   box-shadow: 0 0 0 3px rgba(76, 194, 255, 0.12);
+}
+.stage-chip[data-split] > :not(.stage-split) {
+  visibility: hidden;
+}
+.stage-split {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border-radius: inherit;
+  text-align: left;
+}
+.stage-half {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 7px;
+  background: var(--surface);
+}
+.stage-half[data-swap-set="function"] {
+  border-left: 1px solid var(--control-border);
+  background: var(--surface-2);
+}
+.stage-half-mark {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+  font-size: 10px;
+  line-height: 1;
+}
+.stage-half-title {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.stage-half[data-state="unbound"] .stage-half-title {
+  color: var(--text-4);
+  font-weight: 500;
+}
+.stage-half[data-drag-source] {
+  background: var(--accent-bg);
+}
+.stage-half[data-drop-target] {
+  outline: 1px dashed var(--accent);
+  outline-offset: -3px;
+}
+.stage-half[data-drop-over] {
+  background: var(--accent-bg);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* The picture that follows the pointer; in the body, so it is placed against
+   the window. */
+.stage-swap-ghost {
+  position: fixed;
+  z-index: 1000;
+  max-width: 220px;
+  overflow: hidden;
+  padding: 6px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface-3);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* Compact: one line. */
@@ -758,6 +838,17 @@
   }
   .stage-chip-title {
     font-size: 12.5px;
+    font-weight: 500;
+  }
+  .stage-half {
+    gap: 2px;
+    padding: 0 5px;
+  }
+  .stage-half-mark {
+    font-size: 9px;
+  }
+  .stage-half-title {
+    font-size: 12px;
     font-weight: 500;
   }
   .stage-chip-detail {
@@ -814,6 +905,27 @@
   .stage-chip-text,
   .stage-chip-pct {
     display: none;
+  }
+  /* Too small for words: a half is told from the other by its shade and
+     the line between, and set from unset by its dot (the title says which). */
+  .stage-half {
+    align-items: center;
+    padding: 0;
+  }
+  .stage-half-mark,
+  .stage-half-title {
+    display: none;
+  }
+  .stage-half::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-2);
+  }
+  .stage-half[data-state="unbound"]::after {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--text-4);
   }
   .stage-chip-lock {
     position: absolute;
@@ -905,7 +1017,35 @@
     outline: 3px solid Highlight;
     border-color: Highlight;
   }
-  .stage-chip[data-dragging] {
+  .stage-chip[data-drag-source] {
     border: 3px solid Highlight;
+  }
+  /* Backgrounds are dropped: the halves keep the line between them and their
+     marks, and the marks of the other states are outlines. */
+  .stage-half[data-swap-set="function"] {
+    border-left: 1px solid CanvasText;
+  }
+  .stage-half[data-drag-source] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .stage-half[data-drop-target] {
+    outline: 1px dashed CanvasText;
+  }
+  .stage-half[data-drop-over] {
+    outline: 3px solid Highlight;
+  }
+  .stage-half::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .stage-half[data-state="unbound"]::after {
+    background: none;
+    box-shadow: inset 0 0 0 1px CanvasText;
+  }
+  .stage-swap-ghost {
+    border-color: Highlight;
+    background: Canvas;
+    color: CanvasText;
   }
 }
