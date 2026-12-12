@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/wdcyxxycdw/padmate/daemon/internal/control"
 	"github.com/wdcyxxycdw/padmate/daemon/internal/engine"
@@ -479,4 +480,62 @@ func TestRefreshFunctionKeysWithoutConfig(t *testing.T) {
 	if got := h.slotFunctionKey(0); got != control.Start {
 		t.Errorf("function key %s; want the Program's start", got)
 	}
+}
+
+// The sticky function key is a setting of each controller: one pad has it on
+// and the other not, and RefreshFunctionKeys, which a changed setting causes,
+// ends a pending set of the pad whose setting went off and nobody else's.
+func TestFunctionKeyStickyOfTwoControllers(t *testing.T) {
+	cfg := newPadConfig()
+	set := func(key string, on bool) {
+		next := *cfg.cfg.Load()
+		next.Devices = map[string]profile.DeviceSettings{}
+		for k, d := range cfg.cfg.Load().Devices {
+			next.Devices[k] = d
+		}
+		d := next.Devices[key]
+		d.FunctionKeySticky = on
+		next.Devices[key] = d
+		cfg.cfg.Store(&next)
+	}
+	h := start(t, opts{slots: 2, program: fnProgram(t), functionKey: cfg.functionKey,
+		functionKeySticky: func(key string, info input.DeviceInfo) time.Duration {
+			return cfg.cfg.Load().PadSettings(key, input.FamilyOf(info)).FunctionKeySticky
+		}})
+	h.send(added(xbox(1, "x1")))
+	h.send(added(xbox(2, "x2")))
+	h.sync()
+	set(input.KeyOf(xbox(1, "x1")).String(), true)
+	set(input.KeyOf(xbox(2, "x2")).String(), true)
+	h.refreshFunctionKeys()
+	pending := func(i int) bool {
+		views, err := h.sup.Inspect(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, v := range views {
+			if int(v.Index) == i {
+				return v.Mapping.FunctionPending
+			}
+		}
+		t.Fatalf("no view of slot %d", i)
+		return false
+	}
+	for _, id := range []input.DeviceID{1, 2} {
+		h.send(button(id, "start", true))
+		h.send(button(id, "start", false))
+	}
+	h.sync()
+	if !pending(0) || !pending(1) {
+		t.Fatalf("pending after a tap: slot 0 %v, slot 1 %v; want both", pending(0), pending(1))
+	}
+	set(input.KeyOf(xbox(1, "x1")).String(), false)
+	h.refreshFunctionKeys()
+	if pending(0) || !pending(1) {
+		t.Fatalf("pending after the setting of pad 1 went off: slot 0 %v, slot 1 %v; want only slot 1", pending(0), pending(1))
+	}
+	h.send(button(2, "south", true))
+	h.send(button(2, "south", false))
+	h.sync()
+	h.expect("+F1@0 -F1@0")
 }

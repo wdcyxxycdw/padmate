@@ -8,6 +8,7 @@ import (
 	"slices"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/wdcyxxycdw/padmate/daemon/internal/clock"
 	"github.com/wdcyxxycdw/padmate/daemon/internal/control"
@@ -107,6 +108,12 @@ type Config struct {
 	// safe for concurrent use. It returns what the last committed config.json
 	// says. Nil means Program's function key for every controller.
 	FunctionKey func(key string, info input.DeviceInfo) control.Control
+	// FunctionKeySticky returns how long a tap of the function key keeps the
+	// function set for the next control (the sticky function key) of the
+	// controller with DeviceKey string key and DeviceInfo info, 0 when it is
+	// off. A slot asks when it gets or loses a controller, at each Reload and
+	// at RefreshFunctionKeys, with the same rules as FunctionKey. Nil means off.
+	FunctionKeySticky func(key string, info input.DeviceInfo) time.Duration
 	// OnFunctionKey, when set, is called on a slot's goroutine each time the
 	// slot switched to a Program with another function key, with its index, the
 	// DeviceKey of its controller ("" if none) and the Program (padmated's log).

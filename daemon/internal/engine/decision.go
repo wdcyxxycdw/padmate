@@ -175,6 +175,12 @@ const (
 	// the keys is not attributed to a decision. The edge is EdgeDown, as for
 	// every gesture, whatever physical edge made it.
 	ReasonScript
+	// ReasonSticky is the function key's sticky mode (function_keys.go): the
+	// release of a tap of the function key that leaves its set pending for the
+	// next press (EdgeUp), or the end of that wait with no press, at its
+	// deadline (EdgeNone). Like ReasonFunction it has no cycle, level or
+	// binding, and sends nothing.
+	ReasonSticky
 )
 
 var reasonNames = [...]string{
@@ -189,6 +195,7 @@ var reasonNames = [...]string{
 	ReasonBlocked:  "blocked",
 	ReasonFunction: "function",
 	ReasonScript:   "script",
+	ReasonSticky:   "sticky",
 }
 
 // String returns the name of r, such as "dispatch", or "reason(N)" when r

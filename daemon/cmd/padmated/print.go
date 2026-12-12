@@ -193,7 +193,7 @@ func newPrinter(w *bufio.Writer, clk clock.Clock, jsonl bool, prog *engine.Progr
 		}
 		p.widths[0] = max(p.widths[0], len(in))
 	}
-	for r := engine.ReasonDispatch; r <= engine.ReasonScript; r++ {
+	for r := engine.ReasonDispatch; r <= engine.ReasonSticky; r++ {
 		p.widths[1] = max(p.widths[1], len(r.String()))
 	}
 	if prog == nil {

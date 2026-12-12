@@ -57,6 +57,15 @@ const fuzzProfile = `{"schemaVersion": 0, "name": "fuzz", "layers": {
   "rightshoulder": {"block": true}
 }}`
 
+// fuzzStickies are the timeouts of the sticky function key that the operation
+// 9 with a high nibble sets, by that nibble; index 0 is not used, and 0 turns
+// it off.
+var fuzzStickies = [16]time.Duration{
+	0, time.Millisecond, 10 * time.Millisecond, 50 * time.Millisecond, 100 * time.Millisecond,
+	200 * time.Millisecond, 250 * time.Millisecond, 400 * time.Millisecond, 500 * time.Millisecond,
+	time.Second, 2 * time.Second, 5 * time.Second, 0, 3 * time.Millisecond, 30 * time.Millisecond, 0,
+}
+
 // fuzzControls are the controls FuzzGestures presses, by operation code.
 var fuzzControls = [8]control.Control{
 	control.West, control.North, control.East, control.South,
@@ -82,7 +91,8 @@ var fuzzLatched = keys.MustParse("Ctrl")
 //	      function key is start and the second's back (ADR-0012), so
 //	      the other one is an ordinary control that nothing binds
 //	8     wait max(1, next byte) ms
-//	9     wait until the next deadline
+//	9     wait until the next deadline; with a high nibble n other than 0 it
+//	      sets the sticky function key instead, to fuzzStickies[n] (0 is off)
 //	10    wait until 1 ms before the next deadline
 //	11    wait (byte>>4)+1 ms
 //	12    Pause, or Resume when paused
@@ -158,6 +168,28 @@ func FuzzGestures(f *testing.F) {
 	f.Add([]byte{0, 8, 10, 0x80, 9, 9})                                   // west's release is consumed: the waiting press is answered by the script
 	f.Add([]byte{0, 8, 10, 0, 12, 12, 9})                                 // pause while west's window is open: it is canceled
 	f.Add([]byte{0, 8, 10, 0, 13, 0, 8, 10, 0, 15, 9})                    // cancel and reload while west's window is open
+	// The sticky function key: 0xA9 sets 2 s, 0x69 250 ms, 0x99 1 s, 0x19 1 ms,
+	// 0xC9 turns it off; 0x40 is start, the function key of the first program.
+	f.Add([]byte{0xA9, 0x40, 0x40, 3, 3})                           // a tap, then south uses the set
+	f.Add([]byte{0x69, 0x40, 0x40, 8, 200, 3, 3})                   // south is just in time
+	f.Add([]byte{0x69, 0x40, 0x40, 8, 255, 3, 3})                   // the timeout is over
+	f.Add([]byte{0x99, 0x40, 0x40, 0x40, 0x40, 3, 3})               // a second tap cancels
+	f.Add([]byte{0xC9, 0x40, 0x40, 3, 3})                           // off
+	f.Add([]byte{0xA9, 0x40, 0x40, 13, 3, 3})                       // CancelAll
+	f.Add([]byte{0xA9, 0x40, 0x40, 12, 3, 12, 3})                   // Pause
+	f.Add([]byte{0xA9, 0x40, 0x40, 15, 3, 3, 0x41, 0x41})           // Reload, back is the function key now
+	f.Add([]byte{0xA9, 0x40, 0x40, 14, 3, 3})                       // Reset
+	f.Add([]byte{0xA9, 0x40, 0x40, 0x99, 3, 3})                     // another timeout
+	f.Add([]byte{0xA9, 0x40, 3, 13, 0x40, 3, 3})                    // CancelAll while the key is down
+	f.Add([]byte{0xA9, 0x40, 0x40, 6, 6, 3, 9})                     // dpad.up's timeOnly gesture, south buffered
+	f.Add([]byte{0xA9, 0x40, 0x40, 1, 1, 1, 1, 9, 9})               // north's double tap in the set
+	f.Add([]byte{0xA9, 0x40, 0x40, 0, 0, 0, 0, 9, 9})               // west's multi-tap window opened by the pending set
+	f.Add([]byte{0x49, 0x40, 0x40, 9, 3, 3})                        // wait for the timeout
+	f.Add([]byte{0x19, 0x40, 0x40, 10, 3, 3})                       // 1 ms before the deadline
+	f.Add([]byte{0xA9, 0x40, 0x41, 0x40, 3, 3, 0x41})               // back is an ordinary control and uses it
+	f.Add([]byte{0xA9, 0x40, 0x40, 4, 4, 5, 5, 4})                  // leftshoulder toggles fn in the set
+	f.Add([]byte{0xA9, 0x40, 0x40, 0xC9, 3, 3})                     // off while pending
+	f.Add([]byte{0xA9, 0x40, 0x40, 2, 0x40, 0x40, 2, 8, 100, 2, 2}) // east repeats under the set
 	f.Fuzz(func(t *testing.T, data []byte) {
 		l := &ledger{t: t, held: map[ledgerKey]int{}, ctl: map[uint64]control.Control{}}
 		prog := 0
@@ -176,6 +208,8 @@ func FuzzGestures(f *testing.F) {
 		l.e = e
 		var now clock.Time
 		var down [len(fuzzControls)]bool
+		// sticky is the timeout of the sticky function key the operations set.
+		var sticky time.Duration
 		// fnDown are start and back as the operations left them, and active
 		// is the function key when it is held, which the engine must report as
 		// ActiveFunctionKey: none after a Reload that changes the function key
@@ -219,12 +253,16 @@ func FuzzGestures(f *testing.F) {
 				}
 				cmds := l.cmds
 				deadline, deadlineSet := e.NextDeadline()
+				pending := e.FunctionPending()
 				e.Step(engine.Input{T: now, Kind: engine.InputButton, Control: c, Down: fnDown[k]})
 				if l.cmds != cmds {
 					t.Fatalf("an edge of %s sent %d commands", c, l.cmds-cmds)
 				}
-				if d, ok := e.NextDeadline(); d != deadline || ok != deadlineSet {
+				// Only a pending set of the sticky function key moves a deadline.
+				if d, ok := e.NextDeadline(); (d != deadline || ok != deadlineSet) && pending == e.FunctionPending() {
 					t.Fatalf("an edge of %s moved the next deadline from %v (%t) to %v (%t)", c, deadline, deadlineSet, d, ok)
+				} else if e.FunctionPending() && (!ok || d > now.Add(sticky)) {
+					t.Fatalf("an edge of %s left the set pending, with the next deadline %v (%t) after %v", c, d, ok, now.Add(sticky))
 				}
 				if got := e.ActiveFunctionKey(); got != active {
 					t.Fatalf("the function key held is %v after an edge of %s; want %v", got, c, active)
@@ -243,6 +281,9 @@ func FuzzGestures(f *testing.F) {
 					ms = max(1, int(data[i]))
 				}
 				advanceTo(now.Add(time.Duration(ms) * time.Millisecond))
+			case op == 9 && b>>4 != 0:
+				sticky = fuzzStickies[b>>4]
+				e.SetFunctionKeySticky(now, sticky)
 			case op == 9:
 				if d, ok := e.NextDeadline(); ok {
 					advanceTo(d)
@@ -283,6 +324,29 @@ func FuzzGestures(f *testing.F) {
 				if got := e.ActiveFunctionKey(); got != active {
 					t.Fatalf("the function key held is %v after a Reload; want %v", got, active)
 				}
+			}
+			// The sticky function key: a pending set holds nothing and sends
+			// nothing, only the key of the program is the one it belongs to, and
+			// it has a deadline, so that it cannot be left pending for good.
+			if got := e.FunctionKeySticky(); got != sticky {
+				t.Fatalf("FunctionKeySticky() = %v after operation %#x; want %v", got, b, sticky)
+			}
+			if pending := e.FunctionPending(); pending != e.View().FunctionPending {
+				t.Fatalf("View().FunctionPending = %t after operation %#x; want %t", !pending, b, pending)
+			} else if pending {
+				if sticky == 0 {
+					t.Fatalf("the set is pending after operation %#x, with the sticky function key off", b)
+				}
+				if _, ok := e.NextDeadline(); !ok {
+					t.Fatalf("the set is pending after operation %#x, with no deadline", b)
+				}
+				if e.Paused() || e.ActiveFunctionKey() != control.Invalid {
+					t.Fatalf("the set is pending after operation %#x, paused or with the key held", b)
+				}
+			}
+			// Pause, CancelAll, Reset and Reload end a pending set.
+			if op := b & 0x0F; op >= 12 && e.FunctionPending() {
+				t.Fatalf("the set is pending after operation %d, which ends it", op)
 			}
 		}
 		for i, d := range down {
@@ -325,7 +389,13 @@ func FuzzGestures(f *testing.F) {
 				t.Fatalf("every control is up, but %s holds %s %d times (%d held in all)", k.o, k.c, n, len(l.held))
 			}
 		}
+		if e.FunctionPending() {
+			t.Fatal("the set is pending after every deadline ran")
+		}
 		e.CancelAll(now)
+		if e.FunctionPending() {
+			t.Fatal("the set is pending after CancelAll")
+		}
 		if len(l.held) != 0 {
 			t.Fatalf("CancelAll left %v held", l.held)
 		}
@@ -400,7 +470,7 @@ func (l *ledger) stepped(c control.Control, down bool) {
 func (l *ledger) decided(d engine.Decision) {
 	l.t.Helper()
 	edge := d.Edge == engine.EdgeUp || d.Edge == engine.EdgeDown && d.Gesture == engine.GesturePress
-	if !edge || d.Reason == engine.ReasonSpurious || d.Reason == engine.ReasonFunction {
+	if !edge || d.Reason == engine.ReasonSpurious || d.Reason == engine.ReasonFunction || d.Reason == engine.ReasonSticky {
 		return
 	}
 	want := ledgerEdge{d.Control, d.Edge == engine.EdgeDown}

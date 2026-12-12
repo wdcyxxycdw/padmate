@@ -665,6 +665,7 @@ func startLive(ctx context.Context, cfg liveConfig) (run *liveRun, err error) {
 	// their own controller.
 	scfg.Switches = r.feedbackSwitchesFor
 	scfg.FunctionKey, scfg.OnFunctionKey = r.padFunctionKey, r.onFunctionKey
+	scfg.FunctionKeySticky = r.padFunctionKeySticky
 	pr := r.pr
 	if pr != nil {
 		scfg.Trace, scfg.OnEvent, scfg.OnReload, scfg.OnPause = pr.decision, pr.slotEvent, pr.reload, pr.pause

@@ -91,14 +91,15 @@ func liveDevices(startup, next map[string]profile.DeviceSettings) map[string]pro
 		n := next[key]
 		d.Calibration, d.Mapping = nil, n.Mapping
 		d.FunctionKey, d.Feedback, d.Panic = n.FunctionKey, n.Feedback, n.Panic
+		d.FunctionKeySticky, d.FunctionKeyStickyMs = n.FunctionKeySticky, n.FunctionKeyStickyMs
 		if cal := next[key].Calibration; !cal.IsEmpty() {
 			d.Calibration = cal
 		}
 		set(key, d)
 	}
 	for key, d := range next {
-		if _, ok := startup[key]; !ok && (!d.Calibration.IsEmpty() || d.Mapping != "" || d.FunctionKey != "" || d.Feedback != nil || d.Panic != nil) {
-			set(key, profile.DeviceSettings{Calibration: d.Calibration, Mapping: d.Mapping, FunctionKey: d.FunctionKey, Feedback: d.Feedback, Panic: d.Panic})
+		if _, ok := startup[key]; !ok && (!d.Calibration.IsEmpty() || d.Mapping != "" || d.FunctionKey != "" || d.FunctionKeySticky || d.FunctionKeyStickyMs != 0 || d.Feedback != nil || d.Panic != nil) {
+			set(key, profile.DeviceSettings{Calibration: d.Calibration, Mapping: d.Mapping, FunctionKey: d.FunctionKey, FunctionKeySticky: d.FunctionKeySticky, FunctionKeyStickyMs: d.FunctionKeyStickyMs, Feedback: d.Feedback, Panic: d.Panic})
 		}
 	}
 	return out
@@ -190,6 +191,19 @@ func effectiveCombo(settings *profile.Config, info input.DeviceInfo) (string, in
 // DeviceInfo info (ADR-0017).
 func (r *liveRun) padFunctionKey(key string, info input.DeviceInfo) control.Control {
 	return padFunctionKey(r.selectionConfig(), key, info)
+}
+
+// padFunctionKeySticky is the FunctionKeySticky of the Supervisor's Config: how
+// long a tap of the function key keeps the function set for the next control,
+// 0 when the controller has the sticky function key off.
+func (r *liveRun) padFunctionKeySticky(key string, info input.DeviceInfo) time.Duration {
+	return padFunctionKeySticky(r.selectionConfig(), key, info)
+}
+
+// padFunctionKeySticky is the sticky function key time settings give the
+// controller key.
+func padFunctionKeySticky(settings *profile.Config, key string, info input.DeviceInfo) time.Duration {
+	return settings.PadSettings(key, input.FamilyOf(info)).FunctionKeySticky
 }
 
 // padFunctionKey is the function key settings give the controller key.

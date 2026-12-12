@@ -1,0 +1,7 @@
+# The right trigger is the function key and the sticky function key is on for 1.5 s.
+# A pull and release of rt is a tap: south is F1, then the plain A.
+righttrigger=1@0 righttrigger=0@100 +south@200 -south@250 +south@400 -south@450
+# Held, as before: south under rt is F1, and nothing is pending after it.
+righttrigger=1@1000 +south@1100 -south@1150 righttrigger=0@1300 +south@1500 -south@1550
+# A tap that nobody follows in 1.5 s ends: east at 4000 is the plain B.
+righttrigger=1@2000 righttrigger=0@2100 +east@4000 -east@4050

@@ -118,6 +118,7 @@ export function padFixture(
       source: key === fallback ? "default" : "device",
       ...(key === fallback ? {} : { stored: key }),
     },
+    functionKeySticky: false,
     feedback: { effective: { ...allOn }, source: "default" },
     panic: {
       default: base.panic,
@@ -200,6 +201,7 @@ export function padsOfDevices(
             effective: keys[0],
             source: "default",
           },
+          functionKeySticky: false,
           feedback: { effective: { ...allOn }, source: "default" },
           panic: { default: panic, effective: panic, source: "default" },
         };

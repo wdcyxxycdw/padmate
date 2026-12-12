@@ -2,6 +2,7 @@ package profile
 
 import (
 	"slices"
+	"time"
 
 	"github.com/wdcyxxycdw/padmate/daemon/internal/control"
 	"github.com/wdcyxxycdw/padmate/daemon/internal/padfamily"
@@ -45,6 +46,14 @@ type LegacyPad struct {
 // Any reports whether the file has any of them.
 func (l LegacyPad) Any() bool { return l.FunctionKey || l.Feedback || l.Panic }
 
+// The time a tapped sticky function key waits for the next control, in
+// milliseconds: the default and the bounds of devices.<key>.functionKeyStickyMs.
+const (
+	DefaultFunctionKeyStickyMs = 2000
+	MinFunctionKeyStickyMs     = 200
+	MaxFunctionKeyStickyMs     = 10000
+)
+
 // PadSettings are the settings of one controller after resolution.
 type PadSettings struct {
 	// Family is the family the settings were resolved for.
@@ -53,6 +62,11 @@ type PadSettings struct {
 	// FunctionKeys. It is never Invalid.
 	FunctionKey       control.Control
 	FunctionKeySource Source
+	// FunctionKeySticky is how long a tap of the function key keeps the
+	// function set for the next control; 0 means the sticky function key is
+	// off (devices.<key>.functionKeySticky, which is never retired: there is
+	// no top-level form). Applies to a trigger function key too.
+	FunctionKeySticky time.Duration
 	// Feedback holds the four switches (ADR-0015).
 	Feedback FeedbackSwitches
 	// FeedbackSource is the strongest source among the switches.
@@ -106,6 +120,15 @@ func (c *Config) PadSettings(key string, family padfamily.Family) PadSettings {
 		if legacy := c.FunctionKeyOrDefault(); keys.Allows(legacy) && legacy != keys.Default {
 			out.FunctionKey, out.FunctionKeySource = legacy, SourceLegacy
 		}
+	}
+
+	// The sticky function key.
+	if dev.FunctionKeySticky {
+		ms := dev.FunctionKeyStickyMs
+		if ms < MinFunctionKeyStickyMs || ms > MaxFunctionKeyStickyMs {
+			ms = DefaultFunctionKeyStickyMs
+		}
+		out.FunctionKeySticky = time.Duration(ms) * time.Millisecond
 	}
 
 	// The feedback switches, one by one.

@@ -8,14 +8,19 @@ import (
 
 // InputScope reports the declarative level that currently owns a control.
 // It is read on the engine's goroutine before a button press is dispatched.
-// A control that the set of the held function key binds is "global", the
+// A control that the set of the function key binds, held or pending after a
+// tap (function_keys.go), is "global", the
 // nearest scope of the script API: the handlers of base and of the layers
 // are not for it.
-func (e *Engine) InputScope(c control.Control) string {
-	if set, _ := e.prog.functionSet(e.fnActive); set != nil && set.Binding(c) != nil {
+func (e *Engine) InputScope(c control.Control) string { return e.inputScope(c, e.functionFor()) }
+
+// inputScope is InputScope for a press that looks up the set of the function
+// key fn, control.Invalid for none.
+func (e *Engine) inputScope(c, fn control.Control) string {
+	if set, _ := e.prog.functionSet(fn); set != nil && set.Binding(c) != nil {
 		return "global"
 	}
-	level, binding, _, _ := e.lookup(c, GesturePress)
+	level, binding, _, _ := e.lookupWith(c, GesturePress, fn)
 	if binding == nil || level == e.baseLayer {
 		return "base"
 	}

@@ -46,6 +46,10 @@ Usual causes are windows that run as administrator, system combinations, an inpu
 
 On the “Settings” page, under “Controller calibration”, click “Calibrate” for that controller, and push the stick to see its position (a dot). Raise the “Dead zone” until the dot stays inside the circle when you let go; lower the “Full push” so the stick counts as fully pushed without going all the way. Calibration applies only to that controller.
 
+## Key combinations are hard to press with one hand
+
+On the “Settings” page, in “Controllers”, turn on “Sticky function key” for that controller. Then a tap of the function key is enough, and you do not have to hold it; see [Layers and the function key](03-layers-and-function-keys.md).
+
 ## A key is stuck
 
 First use the controller's emergency pause: hold its combination for 2 seconds, by default the two small keys in the middle, or SL and SR on a single Joy-Con. If that is not enough, use “Release all keys” in the window, or run `padmatectl.exe release-all`. See [The tray and emergency release](12-tray-and-emergency.md).

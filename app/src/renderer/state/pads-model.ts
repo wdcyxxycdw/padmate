@@ -22,6 +22,8 @@ const tx = (language: Language, zh: string, en: string) =>
 export interface PadChange {
   /** Chooses the function key (one of the controller's options). */
   functionKey?: PadFunctionKeyName;
+  /** Turns the sticky function key on or off. */
+  functionKeySticky?: boolean;
   /** Turns one feedback switch on or off. */
   feedback?: { name: keyof PadSwitches; on: boolean };
   /** Sets the emergency combo, or with null goes back to the default. */
@@ -48,10 +50,15 @@ export function padSetParams(
   change: PadChange,
 ): PadsSetParams | null {
   const params: PadsSetParams = { key: pad.key };
-  const { functionKey, feedback, panic } = change;
+  const { functionKey, functionKeySticky, feedback, panic } = change;
   if (functionKey !== undefined && functionKey !== pad.functionKey.effective)
     params.functionKey =
       functionKey === pad.functionKey.default ? null : functionKey;
+  if (
+    functionKeySticky !== undefined &&
+    functionKeySticky !== pad.functionKeySticky
+  )
+    params.functionKeySticky = functionKeySticky ? true : null;
   if (feedback && feedback.on !== pad.feedback.effective[feedback.name]) {
     const next: Partial<PadSwitches> = { ...pad.feedback.stored };
     if (feedback.on) delete next[feedback.name];
@@ -81,6 +88,8 @@ export function padWithChange(pad: PadInfo, change: PadChange): PadInfo {
       ...next,
       functionKey: { ...next.functionKey, effective: change.functionKey },
     };
+  if (change.functionKeySticky !== undefined)
+    next = { ...next, functionKeySticky: change.functionKeySticky };
   if (change.feedback)
     next = {
       ...next,

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -30,6 +31,10 @@ var update = flag.Bool("update", false, "rewrite testdata/golden/*/output.trace,
 // match output.trace, the decisions decisions.jsonl when the case has one, and
 // the haptics haptics.trace when it has one: a line for each
 // call of Config.OnHaptic, such as "tick@104" for a tick at 104 ms.
+//
+// A case may also have function.key (the controller's function key, such as
+// rt) and sticky.ms (the time of the sticky function key, which is off without
+// it).
 //
 // A profile with macro actions gets a fake runtime that only runs macros
 // (fakeMacros): a run of "F13.ts" presses F13 for 100 ms.
@@ -90,13 +95,31 @@ func runGolden(t *testing.T, dir string, update bool) {
 	if macros {
 		script = newFakeMacros(t, sim.Clock, sim.Arb)
 	}
-	s, err := slot.New(slot.Config{
+	cfg := slot.Config{
 		Gen: 1, Program: prog, Arbiter: sim.Arb, Clock: sim.Clock, Script: script,
 		Trace: func(d engine.Decision) { decs = append(decs, d.String()) },
 		OnHaptic: func(_ input.DeviceID, h engine.Haptic) {
 			haptics = append(haptics, fmt.Sprintf("%s@%d", h.Preset, time.Duration(sim.Clock.Now())/time.Millisecond))
 		},
-	})
+	}
+	// function.key names the function key of the case (the controller's own
+	// setting, ADR-0017) and sticky.ms turns the sticky function key on for
+	// that many milliseconds; both are optional.
+	if path := filepath.Join(dir, "function.key"); fileExists(t, path) {
+		key, ok := control.Parse(strings.TrimSpace(readFile(t, path)))
+		if !ok || !key.CanBeFunctionKey() {
+			t.Fatalf("function.key: %q cannot be a function key", strings.TrimSpace(readFile(t, path)))
+		}
+		cfg.FunctionKey = func(string, input.DeviceInfo) control.Control { return key }
+	}
+	if path := filepath.Join(dir, "sticky.ms"); fileExists(t, path) {
+		ms, err := strconv.Atoi(strings.TrimSpace(readFile(t, path)))
+		if err != nil || ms < profile.MinFunctionKeyStickyMs || ms > profile.MaxFunctionKeyStickyMs {
+			t.Fatalf("sticky.ms: want a number of milliseconds from %d to %d", profile.MinFunctionKeyStickyMs, profile.MaxFunctionKeyStickyMs)
+		}
+		cfg.FunctionKeySticky = func(string, input.DeviceInfo) time.Duration { return time.Duration(ms) * time.Millisecond }
+	}
+	s, err := slot.New(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}

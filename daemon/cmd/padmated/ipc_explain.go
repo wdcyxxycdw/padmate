@@ -81,6 +81,10 @@ type rpcSlotExplanation struct {
 	// FunctionHeld is set while the function key is held on the slot now; a
 	// library profile holds none.
 	FunctionHeld bool `json:"functionHeld"`
+	// FunctionPending is set while a tap of the function key leaves its set
+	// pending for the next control (the sticky function key); FunctionSet
+	// then reads as if the key were held. A library profile has none.
+	FunctionPending bool `json:"functionPending"`
 	// FunctionSet is the profile's function set for the control, always there
 	// (ADR-0016, ADR-0012). It wins over the layers for the control while the
 	// function key is held and the set binds the control.
@@ -221,12 +225,13 @@ func explainFunctionSet(p *profile.Profile, key, c control.Control, held bool, l
 
 // explainSlot explains c on one slot, from the layers and the held function
 // key of its view (a library profile has the default layer and no key held);
-// key is the function key of the config.
+// key is the function key of the config. A function set that is pending (the
+// sticky function key) is explained as one that is held.
 func explainSlot(p *profile.Profile, key, c control.Control, index int, device input.DeviceID, v engine.View) rpcSlotExplanation {
 	layers := explainLayers(p, c, v.Layers)
 	held := v.FunctionKey != control.Invalid
-	return rpcSlotExplanation{Index: index, Device: device, Layers: layers, FunctionHeld: held, FunctionKey: key.String(), IsFunctionKey: c == key,
-		FunctionSet: explainFunctionSet(p, key, c, held, layers)}
+	return rpcSlotExplanation{Index: index, Device: device, Layers: layers, FunctionHeld: held, FunctionPending: v.FunctionPending, FunctionKey: key.String(), IsFunctionKey: c == key,
+		FunctionSet: explainFunctionSet(p, key, c, held || v.FunctionPending, layers)}
 }
 
 func (r *liveRun) rpcExplainProfile(ctx context.Context, req *jrpc2.Request) (any, error) {

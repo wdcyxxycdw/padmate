@@ -426,6 +426,14 @@ export function validatePadsSet(value: unknown): PadsSetParams {
       throw new Error("Invalid function key");
     params.functionKey = given.functionKey;
   }
+  if (given.functionKeySticky !== undefined) {
+    if (
+      given.functionKeySticky !== null &&
+      typeof given.functionKeySticky !== "boolean"
+    )
+      throw new Error("Invalid sticky function key");
+    params.functionKeySticky = given.functionKeySticky;
+  }
   if (given.feedback !== undefined) {
     if (given.feedback === null) params.feedback = null;
     else {

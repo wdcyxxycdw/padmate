@@ -1,0 +1,17 @@
+# The sticky function key is on for 2 s. A tap of start (down and up, nothing else pressed) leaves
+# the function set for the next control only: south gives F1, the second south is the plain A.
++start@0 -start@100 +south@200 -south@250 +south@400 -south@450
+# A tap nobody follows within 2 s ends at 3050 ms: south at 4000 is the plain A.
++start@1000 -start@1050 +south@4000 -south@4050
+# A second tap cancels the pending set: south is the plain A.
++start@5000 -start@5050 +start@5100 -start@5150 +south@5300 -south@5350
+# The old way, holding the function key: south under it is F1, and letting go leaves nothing pending.
++start@6000 +south@6100 -south@6150 -start@6300 +south@6500 -south@6550
+# The set the pending tap gives goes on through the multi-tap window: the double tap of north is F6 of the function set.
++start@7000 -start@7050 +north@7100 -north@7150 +north@7250 -north@7300
+# After that nothing is pending: north is the plain F7.
++north@9000 -north@9050
+# However long the function key was down, a tap counts: east is F2.
++start@10000 -start@11500 +east@11600 -east@11650
+# The time counts from the release, not from the press: 2 s after 11500 is 13500, so east at 13000 is still F2.
++start@12000 -start@12050 +east@13000 -east@13050

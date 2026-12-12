@@ -462,6 +462,8 @@ export type ConfigDevice = {
   "calibration"?: ConfigCalibration;
   "feedback"?: ConfigFeedback;
   "functionKey"?: "start" | "back" | "lt" | "rt" | "leftshoulder" | "rightshoulder" | "paddle1" | "paddle2" | "paddle3" | "paddle4";
+  "functionKeySticky"?: boolean;
+  "functionKeyStickyMs"?: number;
   "ignored"?: boolean;
   "mapping"?: string;
   "panic"?: ConfigCombo;

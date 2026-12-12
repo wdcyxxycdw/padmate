@@ -1,0 +1,38 @@
+{"t":0,"control":"start","edge":"down","cycle":0,"reason":"function"}
+{"t":100,"control":"start","edge":"up","cycle":0,"reason":"sticky"}
+{"t":200,"control":"south","edge":"down","cycle":1,"gesture":"press","level":"function:start","binding":"/functionSet/south","action":"tap F1","owner":"decl/1","reason":"dispatch"}
+{"t":250,"control":"south","edge":"up","cycle":1,"gesture":"press","level":"function:start","binding":"/functionSet/south","reason":"end"}
+{"t":400,"control":"south","edge":"down","cycle":2,"gesture":"press","level":"base","binding":"/layers/base/south","action":"tap A","owner":"decl/2","reason":"dispatch"}
+{"t":450,"control":"south","edge":"up","cycle":2,"gesture":"press","level":"base","binding":"/layers/base/south","reason":"end"}
+{"t":1000,"control":"start","edge":"down","cycle":0,"reason":"function"}
+{"t":1050,"control":"start","edge":"up","cycle":0,"reason":"sticky"}
+{"t":3050,"control":"start","cycle":0,"reason":"sticky"}
+{"t":4000,"control":"south","edge":"down","cycle":3,"gesture":"press","level":"base","binding":"/layers/base/south","action":"tap A","owner":"decl/3","reason":"dispatch"}
+{"t":4050,"control":"south","edge":"up","cycle":3,"gesture":"press","level":"base","binding":"/layers/base/south","reason":"end"}
+{"t":5000,"control":"start","edge":"down","cycle":0,"reason":"function"}
+{"t":5050,"control":"start","edge":"up","cycle":0,"reason":"sticky"}
+{"t":5100,"control":"start","edge":"down","cycle":0,"reason":"function"}
+{"t":5150,"control":"start","edge":"up","cycle":0,"reason":"function"}
+{"t":5300,"control":"south","edge":"down","cycle":4,"gesture":"press","level":"base","binding":"/layers/base/south","action":"tap A","owner":"decl/4","reason":"dispatch"}
+{"t":5350,"control":"south","edge":"up","cycle":4,"gesture":"press","level":"base","binding":"/layers/base/south","reason":"end"}
+{"t":6000,"control":"start","edge":"down","cycle":0,"reason":"function"}
+{"t":6100,"control":"south","edge":"down","cycle":5,"gesture":"press","level":"function:start","binding":"/functionSet/south","action":"tap F1","owner":"decl/5","reason":"dispatch"}
+{"t":6150,"control":"south","edge":"up","cycle":5,"gesture":"press","level":"function:start","binding":"/functionSet/south","reason":"end"}
+{"t":6300,"control":"start","edge":"up","cycle":0,"reason":"function"}
+{"t":6500,"control":"south","edge":"down","cycle":6,"gesture":"press","level":"base","binding":"/layers/base/south","action":"tap A","owner":"decl/6","reason":"dispatch"}
+{"t":6550,"control":"south","edge":"up","cycle":6,"gesture":"press","level":"base","binding":"/layers/base/south","reason":"end"}
+{"t":7000,"control":"start","edge":"down","cycle":0,"reason":"function"}
+{"t":7050,"control":"start","edge":"up","cycle":0,"reason":"sticky"}
+{"t":7100,"control":"north","edge":"down","cycle":7,"gesture":"press","level":"function:start","binding":"/functionSet/north","reason":"unbound"}
+{"t":7250,"control":"north","edge":"down","cycle":7,"gesture":"press","level":"function:start","binding":"/functionSet/north","reason":"unbound"}
+{"t":7300,"control":"north","edge":"down","cycle":7,"gesture":"doubleTap","level":"function:start","binding":"/functionSet/north","action":"tap F6","owner":"decl/7","reason":"dispatch"}
+{"t":9000,"control":"north","edge":"down","cycle":8,"gesture":"press","level":"base","binding":"/layers/base/north","action":"tap F7","owner":"decl/8","reason":"dispatch"}
+{"t":9050,"control":"north","edge":"up","cycle":8,"gesture":"press","level":"base","binding":"/layers/base/north","reason":"end"}
+{"t":10000,"control":"start","edge":"down","cycle":0,"reason":"function"}
+{"t":11500,"control":"start","edge":"up","cycle":0,"reason":"sticky"}
+{"t":11600,"control":"east","edge":"down","cycle":9,"gesture":"press","level":"function:start","binding":"/functionSet/east","action":"tap F2","owner":"decl/9","reason":"dispatch"}
+{"t":11650,"control":"east","edge":"up","cycle":9,"gesture":"press","level":"function:start","binding":"/functionSet/east","reason":"end"}
+{"t":12000,"control":"start","edge":"down","cycle":0,"reason":"function"}
+{"t":12050,"control":"start","edge":"up","cycle":0,"reason":"sticky"}
+{"t":13000,"control":"east","edge":"down","cycle":10,"gesture":"press","level":"function:start","binding":"/functionSet/east","action":"tap F2","owner":"decl/10","reason":"dispatch"}
+{"t":13050,"control":"east","edge":"up","cycle":10,"gesture":"press","level":"function:start","binding":"/functionSet/east","reason":"end"}

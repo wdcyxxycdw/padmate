@@ -223,7 +223,7 @@ func (r *runner) newSlot() (*slot.Slot, error) {
 		Paused:     r.s.held.Load(),
 		ProfileKey: r.profileKey, LayerMemory: cfg.LayerMemory,
 		Calibration: cfg.Calibration, Power: r.s.powerOf, Switches: cfg.Switches,
-		FunctionKey: cfg.FunctionKey,
+		FunctionKey: cfg.FunctionKey, FunctionKeySticky: cfg.FunctionKeySticky,
 	}
 	if f := cfg.OnFunctionKey; f != nil {
 		index := r.index

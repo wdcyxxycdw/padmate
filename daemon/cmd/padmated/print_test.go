@@ -146,9 +146,9 @@ func TestPrinterReasonWidth(t *testing.T) {
 		}
 		last = r
 	}
-	// newPrinter measures the reasons up to ReasonScript.
-	if last != engine.ReasonScript {
-		t.Errorf("the last reason is %s, not %s: newPrinter must measure it", last, engine.ReasonScript)
+	// newPrinter measures the reasons up to ReasonSticky.
+	if last != engine.ReasonSticky {
+		t.Errorf("the last reason is %s, not %s: newPrinter must measure it", last, engine.ReasonSticky)
 	}
 }
 

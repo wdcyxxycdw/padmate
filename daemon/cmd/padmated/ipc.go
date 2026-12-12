@@ -74,6 +74,9 @@ type rpcSlot struct {
 	Layers  rpcLayers      `json:"layers"`
 	Latches []string       `json:"latches"`
 	Mode    int            `json:"mode"`
+	// FunctionPending is set while a tap of the function key leaves its set
+	// pending for the next control (the sticky function key); always present.
+	FunctionPending bool `json:"functionPending"`
 	// Hints is the key hints while a hints action is held: the label
 	// of what each control does in the current layer stack. It is absent when
 	// the hints are off, and an empty array when they are on with nothing to
@@ -249,7 +252,7 @@ func (r *liveRun) rpcGetStatus(ctx context.Context, req *jrpc2.Request) (any, er
 
 func rpcSlotView(v slot.View) rpcSlot {
 	layers := rpcLayers{Base: v.Mapping.Layers.Base, Overlays: append([]string{}, v.Mapping.Layers.Overlays...), Color: v.Mapping.Layers.Color}
-	slot := rpcSlot{Index: v.Index, Device: v.Device, Key: v.Key, Name: v.Info.Name, Profile: v.Mapping.Profile, Gen: v.Gen, Layers: layers, Latches: append([]string{}, v.Mapping.Latches...), Mode: v.Mapping.Mode}
+	slot := rpcSlot{Index: v.Index, Device: v.Device, Key: v.Key, Name: v.Info.Name, Profile: v.Mapping.Profile, Gen: v.Gen, Layers: layers, Latches: append([]string{}, v.Mapping.Latches...), Mode: v.Mapping.Mode, FunctionPending: v.Mapping.FunctionPending}
 	if v.Mapping.Hints != nil {
 		hints := make([]rpcHint, len(v.Mapping.Hints))
 		for i, h := range v.Mapping.Hints {

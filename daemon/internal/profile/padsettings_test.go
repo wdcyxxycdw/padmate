@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/wdcyxxycdw/padmate/daemon/internal/control"
 	"github.com/wdcyxxycdw/padmate/daemon/internal/padfamily"
@@ -349,5 +350,38 @@ func TestPadFeedback(t *testing.T) {
 	}
 	if n := testing.AllocsPerRun(100, func() { cfg.PadFeedback(keyXbox) }); n != 0 {
 		t.Errorf("PadFeedback allocates %v times", n)
+	}
+}
+
+// The sticky function key is a setting of the controller only: off unless its
+// entry turns it on, for the default time unless the entry says another, and
+// the time is read only while the switch is on.
+func TestPadSettingsFunctionKeySticky(t *testing.T) {
+	cfg := mustConfig(t, fmt.Sprintf(`{"schemaVersion":0,"devices":{
+		%q:{"functionKeySticky":true},
+		%q:{"functionKeySticky":true,"functionKeyStickyMs":3500},
+		%q:{"functionKeyStickyMs":3500}}}`, keyXbox, keyJoyConR, keyJoyConPair))
+	for _, tc := range []struct {
+		name string
+		key  string
+		want time.Duration
+	}{
+		{"on, the default time", keyXbox, time.Duration(DefaultFunctionKeyStickyMs) * time.Millisecond},
+		{"on, its own time", keyJoyConR, 3500 * time.Millisecond},
+		{"a time without the switch", keyJoyConPair, 0},
+		{"no entry", "unknown/key", 0},
+	} {
+		if got := cfg.PadSettings(tc.key, padfamily.Unknown).FunctionKeySticky; got != tc.want {
+			t.Errorf("%s: FunctionKeySticky = %v; want %v", tc.name, got, tc.want)
+		}
+	}
+	var nilCfg *Config
+	if got := nilCfg.PadSettings(keyXbox, padfamily.Standard).FunctionKeySticky; got != 0 {
+		t.Errorf("a nil Config has the sticky function key %v; want off", got)
+	}
+	// A time out of range, as a hand-built Config can have, reads as the default.
+	hand := &Config{Devices: map[string]DeviceSettings{keyXbox: {FunctionKeySticky: true, FunctionKeyStickyMs: 5}}}
+	if got := hand.PadSettings(keyXbox, padfamily.Standard).FunctionKeySticky; got != time.Duration(DefaultFunctionKeyStickyMs)*time.Millisecond {
+		t.Errorf("a time out of range reads as %v; want the default", got)
 	}
 }

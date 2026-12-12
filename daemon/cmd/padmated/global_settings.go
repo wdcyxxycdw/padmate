@@ -15,6 +15,7 @@ import (
 	"github.com/wdcyxxycdw/padmate/daemon/internal/haptic"
 	"github.com/wdcyxxycdw/padmate/daemon/internal/input"
 	"github.com/wdcyxxycdw/padmate/daemon/internal/output"
+	"github.com/wdcyxxycdw/padmate/daemon/internal/padfamily"
 	"github.com/wdcyxxycdw/padmate/daemon/internal/profile"
 )
 
@@ -112,7 +113,7 @@ func (r *liveRun) applyLiveSettings(prev, next *profile.Config) error {
 }
 
 // functionKeySettings is what decides the function keys of c: the function key
-// each device sets, and the retired top-level one, which a controller with the
+// each device sets, its sticky function key time, and the retired top-level one, which a controller with the
 // standard layout that sets none still follows. Two configs that are equal in it
 // give every controller the same function key.
 func functionKeySettings(c *profile.Config) map[string]string {
@@ -120,6 +121,10 @@ func functionKeySettings(c *profile.Config) map[string]string {
 	for key, d := range c.Devices {
 		if d.FunctionKey != "" {
 			out[key] = d.FunctionKey
+		}
+		if d.FunctionKeySticky {
+			// The time it resolves to: an out-of-range one reads as the default.
+			out["sticky:"+key] = c.PadSettings(key, padfamily.Unknown).FunctionKeySticky.String()
 		}
 	}
 	return out

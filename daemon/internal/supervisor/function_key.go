@@ -19,7 +19,7 @@ import (
 // applied it, with ctx.Err() or ErrStopped like Sync, and does nothing without
 // Config.FunctionKey. It must not be called from a slot's goroutine.
 func (s *Supervisor) RefreshFunctionKeys(ctx context.Context) error {
-	if s.cfg.FunctionKey == nil {
+	if s.cfg.FunctionKey == nil && s.cfg.FunctionKeySticky == nil {
 		return nil
 	}
 	bs, err := s.syncRequest(ctx, syncRequest{action: func(sl *slot.Slot) error {

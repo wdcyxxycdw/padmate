@@ -13,12 +13,14 @@ type DeviceMemory struct {
 }
 
 type DeviceSettings struct {
-	Calibration *Calibration       `json:"calibration"`
-	Feedback    *FeedbackOverrides `json:"feedback"`
-	FunctionKey string             `json:"functionKey"`
-	Ignored     bool               `json:"ignored"`
-	Mapping     string             `json:"mapping"`
-	Panic       *PanicCombo        `json:"panic"`
+	Calibration         *Calibration       `json:"calibration"`
+	Feedback            *FeedbackOverrides `json:"feedback"`
+	FunctionKey         string             `json:"functionKey"`
+	FunctionKeySticky   bool               `json:"functionKeySticky"`
+	FunctionKeyStickyMs int                `json:"functionKeyStickyMs"`
+	Ignored             bool               `json:"ignored"`
+	Mapping             string             `json:"mapping"`
+	Panic               *PanicCombo        `json:"panic"`
 }
 
 type FeedbackOverrides struct {
