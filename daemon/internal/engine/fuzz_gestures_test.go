@@ -26,7 +26,7 @@ const fuzzProfile = `{"schemaVersion": 0, "name": "fuzz", "layers": {
   "base": {
     "west": {"tap": {"type": "keys", "keys": "F13"}, "doubleTap": {"type": "keys", "keys": "F14"},
       "tripleTap": {"type": "keys", "keys": "F15"}, "quadTap": {"type": "keys", "keys": "F16"},
-      "hold": {"type": "keys", "keys": "E"}},
+      "hold": {"type": "keys", "keys": "E", "mode": "hold"}},
     "north": {"press": {"type": "keys", "keys": "Shift"}, "tap": {"type": "keys", "keys": "B"},
       "hold": {"type": "keys", "keys": "Shift"}},
     "east": {"press": {"type": "keys", "keys": "A", "repeat": {"delayMs": 30, "rateHz": 50}}},
@@ -34,13 +34,13 @@ const fuzzProfile = `{"schemaVersion": 0, "name": "fuzz", "layers": {
       "release": {"type": "keys", "keys": "F17"}},
     "leftshoulder": {"press": {"type": "keys", "keys": ["Ctrl+K", "S"], "mode": "tap"}},
     "rightshoulder": {"latch": true, "press": {"type": "keys", "keys": "Ctrl"}, "release": {"type": "text", "text": "x"}},
-    "dpad.up": {"policy": "timeOnly", "press": {"type": "keys", "keys": "F12"}, "tap": {"type": "keys", "keys": "F18"},
+    "dpad.up": {"policy": "timeOnly", "press": {"type": "keys", "keys": "F12", "mode": "hold"}, "tap": {"type": "keys", "keys": "F18"},
       "hold": {"type": "keys", "keys": "F19", "repeat": {"delayMs": 5, "rateHz": 100}}},
     "dpad.down": {"press": {"type": "sequence", "steps": [{"keys": "Ctrl+Y"}, {"wait": 5}, {"text": "ok"}]},
       "tap": {"type": "layer", "layer": "fn", "op": "toggle"}, "hold": {"type": "layer", "layer": "fn", "op": "hold"}}
   },
   "fn": {
-    "west": {"press": {"type": "keys", "keys": "F20"}, "release": {"type": "keys", "keys": "F21"}},
+    "west": {"press": {"type": "keys", "keys": "F20", "mode": "hold"}, "release": {"type": "keys", "keys": "F21"}},
     "south": {"doubleTap": {"type": "keys", "keys": "F22"}, "hold": {"type": "keys", "keys": "F23", "mode": "tap"}},
     "east": {"press": {"type": "keys", "keys": "A", "repeat": {"style": "tap", "delayMs": 0, "rateHz": 1000}},
       "doubleTap": {"type": "text", "text": "dt"}}
@@ -48,10 +48,10 @@ const fuzzProfile = `{"schemaVersion": 0, "name": "fuzz", "layers": {
 }, "functionSet": {
   "west": {"press": {"type": "keys", "keys": "Shift"}},
   "east": {"press": {"type": "keys", "keys": "A", "repeat": {"delayMs": 20, "rateHz": 60}}},
-  "north": {"tap": {"type": "keys", "keys": "F11"}, "hold": {"type": "keys", "keys": "F12"},
+  "north": {"tap": {"type": "keys", "keys": "F11"}, "hold": {"type": "keys", "keys": "F12", "mode": "hold"},
     "tripleTap": {"type": "sequence", "steps": [{"text": "t"}, {"wait": 1}]}},
   "south": {"press": {"type": "keys", "keys": ["Ctrl+K", "S"], "mode": "tap"}, "doubleTap": {"type": "keys", "keys": "F13"}},
-  "dpad.up": {"policy": "timeOnly", "tap": {"type": "keys", "keys": "F18"}, "hold": {"type": "keys", "keys": "F19"}},
+  "dpad.up": {"policy": "timeOnly", "tap": {"type": "keys", "keys": "F18"}, "hold": {"type": "keys", "keys": "F19", "mode": "hold"}},
   "dpad.down": {"press": {"type": "layer", "layer": "fn", "op": "hold"}},
   "leftshoulder": {"press": {"type": "layer", "layer": "fn", "op": "toggle"}},
   "rightshoulder": {"block": true}

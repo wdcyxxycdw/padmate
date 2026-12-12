@@ -49,31 +49,36 @@
       "north": {
         "press": {
           "type": "keys",
-          "keys": "Tab"
+          "keys": "Tab",
+          "mode": "hold"
         }
       },
       "leftshoulder": {
         "press": {
           "type": "keys",
-          "keys": "LAlt+Left"
+          "keys": "LAlt+Left",
+          "mode": "hold"
         }
       },
       "rightshoulder": {
         "press": {
           "type": "keys",
-          "keys": "LAlt+Right"
+          "keys": "LAlt+Right",
+          "mode": "hold"
         }
       },
       "lt": {
         "press": {
           "type": "keys",
-          "keys": "LAlt+F4"
+          "keys": "LAlt+F4",
+          "mode": "hold"
         }
       },
       "rt": {
         "press": {
           "type": "keys",
-          "keys": "Enter"
+          "keys": "Enter",
+          "mode": "hold"
         }
       },
       "leftstick": {
@@ -85,43 +90,50 @@
       "rightstick": {
         "press": {
           "type": "keys",
-          "keys": "LCtrl+LWin+O"
+          "keys": "LCtrl+LWin+O",
+          "mode": "hold"
         }
       },
       "back": {
         "press": {
           "type": "keys",
-          "keys": "LWin+G"
+          "keys": "LWin+G",
+          "mode": "hold"
         }
       },
       "start": {
         "press": {
           "type": "keys",
-          "keys": "Esc"
+          "keys": "Esc",
+          "mode": "hold"
         }
       },
       "dpad.up": {
         "press": {
           "type": "keys",
-          "keys": "Up"
+          "keys": "Up",
+          "mode": "hold"
         }
       },
       "dpad.down": {
         "press": {
           "type": "keys",
-          "keys": "Down"
+          "keys": "Down",
+          "mode": "hold"
         }
       },
       "dpad.left": {
         "press": {
           "type": "keys",
-          "keys": "Left"
+          "keys": "Left",
+          "mode": "hold"
         }
       },
       "dpad.right": {
         "press": {
           "type": "keys",
-          "keys": "Right"
+          "keys": "Right",
+          "mode": "hold"
         }
       },
       "rs.up": {

@@ -36,7 +36,8 @@
       "east": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         },
         "release": {
           "type": "keys",
@@ -59,7 +60,8 @@
       "leftshoulder": {
         "hold": {
           "type": "keys",
-          "keys": "E"
+          "keys": "E",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 300

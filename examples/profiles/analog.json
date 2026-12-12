@@ -9,13 +9,13 @@
   },
   "layers": {
     "base": {
-      "ls.up": {"label": "left stick up", "press": {"type": "keys", "keys": "Up"}},
-      "ls.down": {"label": "left stick down", "press": {"type": "keys", "keys": "Down"}},
-      "ls.left": {"label": "left stick left", "press": {"type": "keys", "keys": "Left"}},
-      "ls.right": {"label": "left stick right", "press": {"type": "keys", "keys": "Right"}},
+      "ls.up": {"label": "left stick up", "press": {"type": "keys", "keys": "Up", "mode": "hold"}},
+      "ls.down": {"label": "left stick down", "press": {"type": "keys", "keys": "Down", "mode": "hold"}},
+      "ls.left": {"label": "left stick left", "press": {"type": "keys", "keys": "Left", "mode": "hold"}},
+      "ls.right": {"label": "left stick right", "press": {"type": "keys", "keys": "Right", "mode": "hold"}},
       "ls.active": {"label": "left stick active", "press": {"type": "keys", "keys": "F13", "mode": "tap"}},
-      "rs.left": {"label": "brush smaller", "press": {"type": "keys", "keys": "F16"}},
-      "rs.right": {"label": "brush larger", "press": {"type": "keys", "keys": "F17"}},
+      "rs.left": {"label": "brush smaller", "press": {"type": "keys", "keys": "F16", "mode": "hold"}},
+      "rs.right": {"label": "brush larger", "press": {"type": "keys", "keys": "F17", "mode": "hold"}},
       "dpad.upright": {"label": "dpad diagonal", "press": {"type": "keys", "keys": "F14", "mode": "tap"}},
       "leftx+": {"label": "left x positive", "press": {"type": "keys", "keys": "F15", "mode": "tap"}}
     }

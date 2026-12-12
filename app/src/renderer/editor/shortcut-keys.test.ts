@@ -3,6 +3,8 @@ import type { ProfileAction } from "../../shared/generated/schema";
 import type { Gesture } from "./editor-model";
 import {
   chordModifiers,
+  defaultKeysMode,
+  effectiveKeysMode,
   isHoldAction,
   isModifierOnly,
   type MediaKey,
@@ -225,20 +227,126 @@ describe("chordModifiers", () => {
   });
 });
 
+describe("defaultKeysMode", () => {
+  // The same cases as the daemon's profile.DefaultMode.
+  const holdKeys = [
+    "Shift",
+    "LShift",
+    "RCtrl",
+    "Ctrl+Shift",
+    "Win",
+    "Alt",
+    "Space",
+    "MouseLeft",
+    "Ctrl+MouseLeft",
+    "LButton",
+    "rbutton",
+    "MouseMiddle",
+    "MouseX1",
+    "MouseX2",
+    "XButton2",
+  ];
+  const tapKeys = [
+    "A",
+    "Ctrl+Z",
+    "Ctrl+Space",
+    "Shift+Space",
+    "F5",
+    "F13",
+    "Enter",
+    "WheelUp",
+    "Ctrl+WheelUp",
+    "VolumeUp",
+    "MediaPlayPause",
+    "",
+    "not a key",
+  ];
+  it.each(holdKeys)("%s holds on press and hold", (keys) => {
+    for (const gesture of ["press", "hold"] as const)
+      expect(defaultKeysMode(gesture, { keys })).toBe("hold");
+  });
+  it.each(tapKeys)("%j taps on press and hold", (keys) => {
+    for (const gesture of ["press", "hold"] as const)
+      expect(defaultKeysMode(gesture, { keys })).toBe("tap");
+  });
+  it.each(["release", "tap", "doubleTap", "tripleTap", "quadTap"] as const)(
+    "%s always taps",
+    (gesture) => {
+      for (const keys of [...holdKeys, ...tapKeys])
+        expect(defaultKeysMode(gesture, { keys })).toBe("tap");
+      expect(
+        defaultKeysMode(gesture, { keys: "A", repeat: { rateHz: 10 } }),
+      ).toBe("tap");
+    },
+  );
+  it("taps a list of shortcuts", () => {
+    expect(defaultKeysMode("press", { keys: ["Shift"] })).toBe("tap");
+    expect(defaultKeysMode("hold", { keys: ["Ctrl+Z", "Ctrl+Y"] })).toBe("tap");
+  });
+  it("holds a shortcut with a repeat unless its style is tap", () => {
+    expect(defaultKeysMode("press", { keys: "A", repeat: {} })).toBe("hold");
+    expect(
+      defaultKeysMode("hold", {
+        keys: "Ctrl+Z",
+        repeat: { style: "typematic" },
+      }),
+    ).toBe("hold");
+    expect(
+      defaultKeysMode("press", { keys: "A", repeat: { style: "tap" } }),
+    ).toBe("tap");
+    expect(
+      defaultKeysMode("press", { keys: "Shift", repeat: { style: "tap" } }),
+    ).toBe("tap");
+  });
+});
+
+describe("effectiveKeysMode", () => {
+  it("lets an explicit mode win on every gesture", () => {
+    for (const gesture of ["press", "hold", "tap", "doubleTap"] as const) {
+      expect(
+        effectiveKeysMode(gesture, {
+          type: "keys",
+          keys: "Shift",
+          mode: "tap",
+        }),
+      ).toBe("tap");
+      expect(
+        effectiveKeysMode(gesture, { type: "keys", keys: "A", mode: "hold" }),
+      ).toBe("hold");
+    }
+  });
+  it("falls back to the default", () => {
+    expect(effectiveKeysMode("press", { type: "keys", keys: "Shift" })).toBe(
+      "hold",
+    );
+    expect(effectiveKeysMode("press", { type: "keys", keys: "Ctrl+Z" })).toBe(
+      "tap",
+    );
+    expect(effectiveKeysMode("tap", { type: "keys", keys: "Shift" })).toBe(
+      "tap",
+    );
+  });
+});
+
 describe("isHoldAction", () => {
   it.each<[Gesture, ProfileAction, boolean]>([
-    ["press", { type: "keys", keys: "F13" }, true],
-    ["press", { type: "keys", keys: "" }, true],
+    ["press", { type: "keys", keys: "F13" }, false],
+    ["press", { type: "keys", keys: "Ctrl+Z" }, false],
+    ["press", { type: "keys", keys: "" }, false],
+    ["press", { type: "keys", keys: "Shift" }, true],
+    ["hold", { type: "keys", keys: "Space" }, true],
+    ["press", { type: "keys", keys: "MouseLeft" }, true],
     ["hold", { type: "keys", keys: "F13", mode: "hold" }, true],
-    ["press", { type: "keys", keys: "F13", mode: "tap" }, false],
-    ["press", { type: "keys", keys: ["F13", "F14"], mode: "tap" }, false],
-    ["press", { type: "keys", keys: "F13", repeat: { style: "tap" } }, false],
+    ["press", { type: "keys", keys: "Shift", mode: "tap" }, false],
+    ["press", { type: "keys", keys: ["F13", "F14"], mode: "hold" }, false],
+    ["press", { type: "keys", keys: "Shift", repeat: { style: "tap" } }, false],
     [
       "press",
       { type: "keys", keys: "F13", repeat: { style: "typematic" } },
       true,
     ],
-    ["tap", { type: "keys", keys: "F13", mode: "tap" }, false],
+    ["tap", { type: "keys", keys: "Shift" }, false],
+    ["tap", { type: "keys", keys: "F13", mode: "hold" }, false],
     ["press", { type: "script", name: "x" }, false],
   ])("%s %j → %s", (gesture, action, want) => {
     expect(isHoldAction(gesture, action)).toBe(want);

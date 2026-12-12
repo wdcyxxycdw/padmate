@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "name": "default-mode-tap",
+  "layers": {
+    "base": {
+      "south": {"press": {"type": "keys", "keys": "Ctrl+Z"}},
+      "east": {"press": {"type": "keys", "keys": "F5"}},
+      "west": {"press": {"type": "keys", "keys": "A"}},
+      "north": {"hold": {"type": "keys", "keys": "Ctrl+Space"}}
+    }
+  }
+}

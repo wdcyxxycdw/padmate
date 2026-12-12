@@ -3,7 +3,7 @@ layer base
 	south         /layers/base/south         label "撤销"  press: keys Ctrl+Z tap
 	back          /layers/base/back          label "粘贴"  press: keys Ctrl+V tap
 layer paint
-	back          /layers/paint/select       label ""  press: keys Q hold
+	back          /layers/paint/select       label ""  press: keys Q tap
 function key set function:back
 	south         /functionKeys/back/south   label "重做"  press: keys Ctrl+Shift+Z tap
 	west          /functionKeys/back/west    label ""

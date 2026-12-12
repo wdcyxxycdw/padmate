@@ -65,7 +65,8 @@
       "north": {
         "press": {
           "type": "keys",
-          "keys": "LShift+Tab"
+          "keys": "LShift+Tab",
+          "mode": "hold"
         }
       },
       "leftshoulder": {

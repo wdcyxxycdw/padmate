@@ -262,8 +262,8 @@ func TestParseModel(t *testing.T) {
 		t.Errorf("south press = %+v", south.Press)
 	}
 	rt := base.Binding(control.RT)
-	if rt.Press.Keys != keys.MustParse("Shift+F13") || rt.Press.Mode != ModeHold {
-		t.Errorf("rt press = %+v, want Shift+F13 hold", rt.Press)
+	if rt.Press.Keys != keys.MustParse("Shift+F13") || rt.Press.Mode != ModeTap {
+		t.Errorf("rt press = %+v, want Shift+F13 tap (a shortcut with a key beyond modifiers taps by default)", rt.Press)
 	}
 	if base.Binding(control.North) != nil {
 		t.Error("north is bound")

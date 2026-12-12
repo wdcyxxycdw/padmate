@@ -3,8 +3,8 @@
   "name": "buffered-modifier-release",
   "layers": {
     "base": {
-      "west": {"tap": {"type": "keys", "keys": "F13"}, "hold": {"type": "keys", "keys": "E"}},
-      "north": {"tap": {"type": "keys", "keys": "B"}, "hold": {"type": "keys", "keys": "F15"}},
+      "west": {"tap": {"type": "keys", "keys": "F13"}, "hold": {"type": "keys", "keys": "E", "mode": "hold"}},
+      "north": {"tap": {"type": "keys", "keys": "B"}, "hold": {"type": "keys", "keys": "F15", "mode": "hold"}},
       "leftshoulder": {"press": {"type": "keys", "keys": "LCtrl", "mode": "hold"}},
       "south": {"press": {"type": "keys", "keys": "Z", "mode": "tap"}}
     }

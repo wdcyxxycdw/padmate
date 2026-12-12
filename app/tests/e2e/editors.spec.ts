@@ -1046,3 +1046,112 @@ test("配置设置… on a profile card edits that profile and nothing else", as
     await cleanup(f, app);
   }
 });
+
+/** The reasons of the engine's decisions since the events were cleared, with their actions. */
+function decided(client: FixtureClient): { reason: string; action: string }[] {
+  return client.events
+    .filter(
+      (event) =>
+        event.topic === "engine.activity" && event.data.kind === "decision",
+    )
+    .map((event) => {
+      const decision = event.data.decision as {
+        reason?: string;
+        action?: string;
+      };
+      return { reason: decision.reason ?? "", action: decision.action ?? "" };
+    });
+}
+
+const dispatched = (client: FixtureClient) =>
+  decided(client)
+    .filter((entry) => entry.reason === "dispatch")
+    .map((entry) => entry.action);
+const releases = (client: FixtureClient) =>
+  decided(client).filter((entry) => entry.reason === "release");
+const typed = (client: FixtureClient) =>
+  client.events
+    .filter((event) => event.topic === "output.preview")
+    .map((event) => String(event.data.chord));
+
+// biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured fixture parameter.
+test("a plain shortcut taps once however long the button is held, a modifier is held with the button, and 长按 in the drawer holds a shortcut", async ({}) => {
+  test.setTimeout(120000);
+  const f = await editorFixture();
+  let app: ElectronApplication | undefined;
+  let client: FixtureClient | undefined;
+  try {
+    const opened = await launch(f);
+    app = opened.app;
+    const page = opened.page;
+    client = await FixtureClient.connect(f);
+    const live = client;
+    const south = async () => (await onDisk(live)).layers.base.south?.press;
+    await openControl(page, "south");
+    const shortcut = page.getByRole("group", { name: "快捷键", exact: true });
+    const mode = page.getByRole("radiogroup", { name: "发送方式" });
+
+    // Ctrl+Y is recorded: no mode is written, and the button taps it once
+    // however long it is held.
+    await recordShortcut(app, shortcut, "Ctrl+Y");
+    await expect.poll(south).toEqual({ type: "keys", keys: "Ctrl+Y" });
+    await expect(mode.getByRole("radio", { name: "点按" })).toBeChecked();
+    live.events.length = 0;
+    await live.call("fake.press", { control: "south" });
+    await expect.poll(() => typed(live)).toEqual(["LCtrl+Y"]);
+    await page.waitForTimeout(1200);
+    expect(typed(live)).toEqual(["LCtrl+Y"]);
+    expect(dispatched(live)).toEqual(["tap LCtrl+Y"]);
+    await live.call("fake.release", { control: "south" });
+    await page.waitForTimeout(300);
+    expect(typed(live)).toEqual(["LCtrl+Y"]);
+    // A tap has no release to wait for.
+    expect(releases(live)).toEqual([]);
+
+    // Shift is held while the button is: its release comes with the button's.
+    await recordShortcut(app, shortcut, "Shift");
+    await expect.poll(south).toEqual({ type: "keys", keys: "Shift" });
+    await expect(mode.getByRole("radio", { name: "长按" })).toBeChecked();
+    live.events.length = 0;
+    await live.call("fake.press", { control: "south" });
+    await expect
+      .poll(() => dispatched(live))
+      .toEqual([expect.stringMatching(/^hold L?Shift$/)]);
+    await page.waitForTimeout(800);
+    expect(releases(live)).toEqual([]);
+    await live.call("fake.release", { control: "south" });
+    await expect.poll(() => releases(live).length).toBe(1);
+    expect(typed(live)).toHaveLength(1);
+
+    // The drawer turns Ctrl+Y into a held shortcut and back.
+    await recordShortcut(app, shortcut, "Ctrl+Y");
+    await expect.poll(south).toEqual({ type: "keys", keys: "Ctrl+Y" });
+    await mode.getByRole("radio", { name: "长按" }).click();
+    await expect
+      .poll(south)
+      .toEqual({ type: "keys", keys: "Ctrl+Y", mode: "hold" });
+    live.events.length = 0;
+    await live.call("fake.press", { control: "south" });
+    await expect
+      .poll(() => dispatched(live))
+      .toEqual([expect.stringMatching(/^hold L?Ctrl\+Y$/)]);
+    await page.waitForTimeout(800);
+    expect(releases(live)).toEqual([]);
+    await live.call("fake.release", { control: "south" });
+    await expect.poll(() => releases(live).length).toBe(1);
+
+    await mode.getByRole("radio", { name: "点按" }).click();
+    await expect.poll(south).toEqual({ type: "keys", keys: "Ctrl+Y" });
+    live.events.length = 0;
+    await live.call("fake.press", { control: "south" });
+    await expect
+      .poll(() => dispatched(live))
+      .toEqual([expect.stringMatching(/^tap L?Ctrl\+Y$/)]);
+    await live.call("fake.release", { control: "south" });
+    await page.waitForTimeout(300);
+    expect(releases(live)).toEqual([]);
+  } finally {
+    client?.close();
+    await cleanup(f, app);
+  }
+});

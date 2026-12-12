@@ -677,6 +677,36 @@
   z-index: 1;
 }
 
+/*
+ * Dragging a chip onto another swaps their keys (chip-swap.ts). The dragged chip
+ * follows the pointer by the `translate` property (the chips place themselves
+ * with transform) and lets the pointer through to the chip below; no motion
+ * of its own, so nothing to switch off for reduced motion.
+ */
+.controller-3d[data-swapping],
+.controller-3d[data-swapping] .stage-chip {
+  cursor: grabbing;
+  user-select: none;
+}
+.stage-chip[data-dragging] {
+  z-index: 3;
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transition: none;
+}
+.stage-chip[data-drop-target] {
+  outline: 1px dashed var(--accent);
+  outline-offset: 2px;
+}
+.stage-chip[data-drop-over] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  outline-style: solid;
+  box-shadow: 0 0 0 3px rgba(76, 194, 255, 0.12);
+}
+
 /* Compact: one line. */
 @container stage (width < 860px) or (height < 600px) {
   .stage-chip,
@@ -865,5 +895,17 @@
   .stage-chip[aria-pressed="true"] {
     outline: 2px solid Highlight;
     outline-offset: 1px;
+  }
+  /* A drop target is only an outline and the one under the pointer a fill. */
+  .stage-chip[data-drop-target] {
+    outline: 1px dashed CanvasText;
+    outline-offset: 2px;
+  }
+  .stage-chip[data-drop-over] {
+    outline: 3px solid Highlight;
+    border-color: Highlight;
+  }
+  .stage-chip[data-dragging] {
+    border: 3px solid Highlight;
   }
 }

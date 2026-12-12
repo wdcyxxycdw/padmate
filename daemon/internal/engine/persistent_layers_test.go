@@ -92,7 +92,7 @@ func TestToggleUnderHeldLayerPublishesPersistentChange(t *testing.T) {
 }
 
 func TestRestoreLayersDoesNotReplayHeld(t *testing.T) {
-	prog := compileLayers(t, `{"schemaVersion":0,"name":"layers","layers":{"base":{"south":{"press":{"type":"keys","keys":"Space"}}},"alt":{"south":{"press":{"type":"keys","keys":"F13"}}}}}`)
+	prog := compileLayers(t, `{"schemaVersion":0,"name":"layers","layers":{"base":{"south":{"press":{"type":"keys","keys":"Space"}}},"alt":{"south":{"press":{"type":"keys","keys":"F13","mode":"hold"}}}}}`)
 	r := &recorder{}
 	e := engine.New(prog, r, engine.Options{})
 	runLayerScript(t, e, r, "+south@0")

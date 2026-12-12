@@ -135,7 +135,7 @@ func TestSlotMarksHandledEdges(t *testing.T) {
 // a tap, the commit of a hold, the repeats of a key held), also right after an
 // edge, since the mark does not outlive Handle.
 func TestSlotUnmarkedOutput(t *testing.T) {
-	const westHold = `"west": {"tap": {"type": "keys", "keys": "F13"}, "hold": {"type": "keys", "keys": "F14"}}`
+	const westHold = `"west": {"tap": {"type": "keys", "keys": "F13"}, "hold": {"type": "keys", "keys": "F14", "mode": "hold"}}`
 	const repeating = `"north": {"press": {"type": "keys", "keys": "F15", "mode": "hold", "repeat": {"delayMs": 30, "rateHz": 50}}}`
 	r := newMarkRig(t, nil, eastHold, westHold, repeating)
 
@@ -184,7 +184,7 @@ func TestSlotUnmarkedOutput(t *testing.T) {
 // is decided as a tap makes the tap, and the buffered edge of another key that
 // the tap replays does not add a second sample.
 func TestSlotMarkEveryEdgeOnce(t *testing.T) {
-	const westTap = `"west": {"tap": {"type": "keys", "keys": "F13"}, "hold": {"type": "keys", "keys": "F14"}}`
+	const westTap = `"west": {"tap": {"type": "keys", "keys": "F13"}, "hold": {"type": "keys", "keys": "F14", "mode": "hold"}}`
 	r := newMarkRig(t, nil, westTap, southTap)
 	r.s.Handle(stamped("west", true))
 	r.s.Handle(stamped("south", true)) // an interruption: buffered with west pending

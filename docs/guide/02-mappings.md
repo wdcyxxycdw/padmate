@@ -22,7 +22,7 @@ Click “Remove this mapping” on the card of a mapping to remove that kind. Ev
 
 padmate chooses automatically, depending on whether the key has other mappings:
 
-- With only “Tap”, it fires the moment you press the controller key, and the shortcut stays down while you hold it. This suits keys such as the hand tool (Space) that only work while held.
+- With only “Tap”, it fires the moment you press the controller key. Whether the shortcut stays down while you hold the key depends on the shortcut: Shift, Ctrl, Alt, Win, Space and mouse buttons stay down for as long as you hold the controller key (this suits the hand tool, Space, which only works while held); every other shortcut, such as Ctrl+Z or B, is sent once per press, and holding the controller key does not repeat it. Under the shortcut, a choice between “Tap” and “Hold” shows which of the two applies and lets you change it for that key. Here “Hold” means keeping the shortcut down while you hold the controller key; it is not the “Hold” mapping.
 - With “Hold” or “Double tap” too, “Tap” fires only when you release the controller key, and sends one press and release. A shortcut of modifiers only then does not stay down, and “Latch” stops working. For such uses, give the key only “Tap”.
 
 ## What a mapping does

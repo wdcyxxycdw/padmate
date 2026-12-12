@@ -24,25 +24,25 @@ import (
 // the function key's own bindings are ignored.
 const joyConProfile = `{"schemaVersion":1,"name":"joycon","layers":{
  "base":{
-  "south":{"press":{"type":"keys","keys":"A"}},
-  "east":{"press":{"type":"keys","keys":"B"}},
-  "lt":{"press":{"type":"keys","keys":"Q"}},
-  "lt.full":{"press":{"type":"keys","keys":"Z"}},
-  "rt":{"press":{"type":"keys","keys":"W"}},
-  "rt.full":{"press":{"type":"keys","keys":"X"}},
-  "leftshoulder":{"press":{"type":"keys","keys":"E"}},
-  "rightshoulder":{"press":{"type":"keys","keys":"R"}},
-  "start":{"press":{"type":"keys","keys":"S"}}
+  "south":{"press":{"type":"keys","keys":"A","mode":"hold"}},
+  "east":{"press":{"type":"keys","keys":"B","mode":"hold"}},
+  "lt":{"press":{"type":"keys","keys":"Q","mode":"hold"}},
+  "lt.full":{"press":{"type":"keys","keys":"Z","mode":"hold"}},
+  "rt":{"press":{"type":"keys","keys":"W","mode":"hold"}},
+  "rt.full":{"press":{"type":"keys","keys":"X","mode":"hold"}},
+  "leftshoulder":{"press":{"type":"keys","keys":"E","mode":"hold"}},
+  "rightshoulder":{"press":{"type":"keys","keys":"R","mode":"hold"}},
+  "start":{"press":{"type":"keys","keys":"S","mode":"hold"}}
  }},
  "functionSet":{
-  "south":{"press":{"type":"keys","keys":"F1"}},
-  "lt":{"press":{"type":"keys","keys":"F11"}},
-  "lt.full":{"press":{"type":"keys","keys":"F18"}},
-  "rt":{"press":{"type":"keys","keys":"F12"}},
-  "rt.full":{"press":{"type":"keys","keys":"F19"}},
-  "leftshoulder":{"press":{"type":"keys","keys":"F13"}},
-  "rightshoulder":{"press":{"type":"keys","keys":"F14"}},
-  "start":{"press":{"type":"keys","keys":"F9"}}
+  "south":{"press":{"type":"keys","keys":"F1","mode":"hold"}},
+  "lt":{"press":{"type":"keys","keys":"F11","mode":"hold"}},
+  "lt.full":{"press":{"type":"keys","keys":"F18","mode":"hold"}},
+  "rt":{"press":{"type":"keys","keys":"F12","mode":"hold"}},
+  "rt.full":{"press":{"type":"keys","keys":"F19","mode":"hold"}},
+  "leftshoulder":{"press":{"type":"keys","keys":"F13","mode":"hold"}},
+  "rightshoulder":{"press":{"type":"keys","keys":"F14","mode":"hold"}},
+  "start":{"press":{"type":"keys","keys":"F9","mode":"hold"}}
  }}`
 
 var joyConKeys = []control.Control{control.LT, control.RT, control.LeftShoulder, control.RightShoulder}
@@ -113,13 +113,13 @@ func ignoredFor(fn control.Control) []string {
 // and in the function set, and the other trigger keeps them.
 func TestFunctionKeyTriggerSiblingBindingsIgnored(t *testing.T) {
 	const src = `{"schemaVersion":1,"name":"t","layers":{"base":{
-  "lt":{"press":{"type":"keys","keys":"Q"}},
-  "lt.full":{"press":{"type":"keys","keys":"Z"}},
-  "lefttrigger+":{"press":{"type":"keys","keys":"F16"}},
-  "rt":{"press":{"type":"keys","keys":"W"}},
-  "rt.full":{"press":{"type":"keys","keys":"X"}},
-  "righttrigger+":{"press":{"type":"keys","keys":"F17"}}}},
- "functionSet":{"lt.full":{"press":{"type":"keys","keys":"F18"}},"lefttrigger+":{"press":{"type":"keys","keys":"F19"}},"south":{"press":{"type":"keys","keys":"F1"}}}}`
+  "lt":{"press":{"type":"keys","keys":"Q","mode":"hold"}},
+  "lt.full":{"press":{"type":"keys","keys":"Z","mode":"hold"}},
+  "lefttrigger+":{"press":{"type":"keys","keys":"F16","mode":"hold"}},
+  "rt":{"press":{"type":"keys","keys":"W","mode":"hold"}},
+  "rt.full":{"press":{"type":"keys","keys":"X","mode":"hold"}},
+  "righttrigger+":{"press":{"type":"keys","keys":"F17","mode":"hold"}}}},
+ "functionSet":{"lt.full":{"press":{"type":"keys","keys":"F18","mode":"hold"}},"lefttrigger+":{"press":{"type":"keys","keys":"F19","mode":"hold"}},"south":{"press":{"type":"keys","keys":"F1","mode":"hold"}}}}`
 	for _, tc := range []struct {
 		fn   control.Control
 		want []string
@@ -285,7 +285,7 @@ func TestFunctionKeyJoyConEdges(t *testing.T) {
 		t.Run(fn.String(), func(t *testing.T) {
 			src := `{"schemaVersion":1,"name":"p","layers":{"base":{
   "south":{"tap":{"type":"keys","keys":"A","mode":"tap"},"hold":{"type":"keys","keys":"Shift"}},
-  "` + fn.String() + `":{"press":{"type":"keys","keys":"E"}}}}}`
+  "` + fn.String() + `":{"press":{"type":"keys","keys":"E","mode":"hold"}}}}}`
 			prog := compileFn(t, src, fn)
 			var decisions []engine.Decision
 			r := &recorder{}

@@ -32,13 +32,15 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       },
       "east": {
         "press": {
           "type": "keys",
-          "keys": "B"
+          "keys": "B",
+          "mode": "hold"
         }
       },
       "leftshoulder": {
@@ -58,25 +60,29 @@
       "dpad.up": {
         "press": {
           "type": "keys",
-          "keys": "W"
+          "keys": "W",
+          "mode": "hold"
         }
       },
       "dpad.upright": {
         "press": {
           "type": "keys",
-          "keys": "E"
+          "keys": "E",
+          "mode": "hold"
         }
       },
       "ls.up": {
         "press": {
           "type": "keys",
-          "keys": "Up"
+          "keys": "Up",
+          "mode": "hold"
         }
       },
       "ls.down": {
         "press": {
           "type": "keys",
-          "keys": "Down"
+          "keys": "Down",
+          "mode": "hold"
         }
       }
     },
@@ -84,7 +90,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "LShift+A"
+          "keys": "LShift+A",
+          "mode": "hold"
         }
       },
       "east": {
@@ -163,7 +170,8 @@
       "ls.up": {
         "press": {
           "type": "keys",
-          "keys": "PageUp"
+          "keys": "PageUp",
+          "mode": "hold"
         }
       },
       "ls.right": {
@@ -198,7 +206,8 @@
       "west": {
         "press": {
           "type": "keys",
-          "keys": "C"
+          "keys": "C",
+          "mode": "hold"
         }
       },
       "north": {
@@ -299,7 +308,8 @@
       "west": {
         "press": {
           "type": "keys",
-          "keys": "D"
+          "keys": "D",
+          "mode": "hold"
         }
       },
       "north": {

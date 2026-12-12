@@ -23,13 +23,13 @@ import (
 // start have an ordinary binding in the base layer, which is ignored where the
 // key is the function key.
 const fnProfileSrc = `{"schemaVersion":1,"name":"fn","layers":{"base":{
-  "south":{"press":{"type":"keys","keys":"A"}},
-  "east":{"press":{"type":"keys","keys":"B"}},
-  "start":{"press":{"type":"keys","keys":"S"}},
-  "back":{"press":{"type":"keys","keys":"V"}},
-  "rt":{"press":{"type":"keys","keys":"E"}}}},
- "functionSet":{"south":{"press":{"type":"keys","keys":"F1"}},"east":{"press":{"type":"keys","keys":"F2"}},
-  "north":{"press":{"type":"keys","keys":"F3"}},"west":{"press":{"type":"keys","keys":"F4"}}}}`
+  "south":{"press":{"type":"keys","keys":"A","mode":"hold"}},
+  "east":{"press":{"type":"keys","keys":"B","mode":"hold"}},
+  "start":{"press":{"type":"keys","keys":"S","mode":"hold"}},
+  "back":{"press":{"type":"keys","keys":"V","mode":"hold"}},
+  "rt":{"press":{"type":"keys","keys":"E","mode":"hold"}}}},
+ "functionSet":{"south":{"press":{"type":"keys","keys":"F1","mode":"hold"}},"east":{"press":{"type":"keys","keys":"F2","mode":"hold"}},
+  "north":{"press":{"type":"keys","keys":"F3","mode":"hold"}},"west":{"press":{"type":"keys","keys":"F4","mode":"hold"}}}}`
 
 func fnProgram(t testing.TB) *engine.Program {
 	t.Helper()

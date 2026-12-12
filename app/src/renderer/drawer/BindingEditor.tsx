@@ -23,7 +23,6 @@ import {
   type FileOnlyAction,
   type Gesture,
   gestureName,
-  holdShortcut,
   isFileOnlyAction,
   isReservedShortcut,
   jumpPercent,
@@ -34,6 +33,7 @@ import {
   missingMacroText,
   profileName,
   resolveTiming,
+  settleShortcut,
   settleTap,
   tapGestureFor,
   usedGestures,
@@ -49,7 +49,7 @@ import {
   stepKind,
   stepsAction,
 } from "../editor/sequence-model";
-import type { MouseKey } from "../editor/shortcut-keys";
+import { effectiveKeysMode, type MouseKey } from "../editor/shortcut-keys";
 import { sortMacrosByName } from "../state/library-model";
 import { MacroContext, missingMacros } from "../state/macro-context";
 import type { Language } from "../state/store";
@@ -752,20 +752,23 @@ interface StepFocus {
 /**
  * One shortcut, or the steps of a sequence: shortcuts only are a list
  * of them that taps, as before; a wait among them makes it a sequence action.
- * A sequence is tapped and has no hold or repeat. A single shortcut has
- * neither a send mode nor a repeat to set (ADR-0013): it is held while the
- * button is held, which the action's editor writes (holdShortcut).
+ * A sequence is tapped and has no hold or repeat. A single shortcut has no
+ * repeat to set (ADR-0013); on a press or a hold it has the send mode, 点按
+ * or 长按, which is written only when it is not the default of the shortcut
+ * (settleShortcut).
  */
 function KeysFields({
   value,
   onChange,
   language,
   physical,
+  gesture,
 }: {
   value: ProfileKeysAction | ProfileSequenceAction;
   onChange: (value: ProfileKeysAction | ProfileSequenceAction) => void;
   language?: Language;
   physical: boolean;
+  gesture: Gesture;
 }) {
   const t = (zh: string, en: string) => editorText(language, zh, en);
   const root = useRef<HTMLDivElement>(null);
@@ -889,14 +892,30 @@ function KeysFields({
         </div>
       ) : (
         keys && (
-          <ShortcutField
-            variant="full"
-            label={t("快捷键", "Shortcut")}
-            language={language}
-            value={keys.keys as string}
-            physical={physical}
-            onChange={(next) => onChange({ ...keys, keys: next })}
-          />
+          <>
+            <ShortcutField
+              variant="full"
+              label={t("快捷键", "Shortcut")}
+              language={language}
+              value={keys.keys as string}
+              physical={physical}
+              onChange={(next) => onChange({ ...keys, keys: next })}
+            />
+            {(gesture === "press" || gesture === "hold") &&
+              typeof keys.keys === "string" &&
+              keys.keys.trim() !== "" && (
+                <Segmented
+                  label={t("发送方式", "Send as")}
+                  testId="send-mode"
+                  value={effectiveKeysMode(gesture, keys)}
+                  options={[
+                    { value: "tap", label: t("点按", "Tap") },
+                    { value: "hold", label: t("长按", "Hold") },
+                  ]}
+                  onChange={(mode) => onChange({ ...keys, mode })}
+                />
+              )}
+          </>
         )
       )}
       <MenuButton
@@ -1193,8 +1212,8 @@ function isKeysLike(
  * Editor of one mapping's action: a shortcut or a script (macro). Another
  * action of the file (a text, precision, key hints, a sequence with a text
  * step) works as it is but is not offered (ADR-0013): neither type is
- * selected, and choosing one replaces it. A shortcut is written held while
- * the button is held and without repeat (holdShortcut).
+ * selected, and choosing one replaces it. A shortcut is written without
+ * repeat and with a mode only when it is not the default (settleShortcut).
  */
 export function ActionFields({
   value,
@@ -1228,7 +1247,8 @@ export function ActionFields({
         language={language}
       />
     );
-  const change = (next: ProfileAction) => onChange(holdShortcut(next));
+  const change = (next: ProfileAction) =>
+    onChange(settleShortcut(gesture, next));
   // "other": an action of the file that is neither, which no type selects.
   const shown: EditableType | "other" =
     value.type === "macro" || choosing
@@ -1273,6 +1293,7 @@ export function ActionFields({
           onChange={change}
           language={language}
           physical={physical}
+          gesture={gesture}
         />
       ) : shown === "macro" ? (
         <MacroFields

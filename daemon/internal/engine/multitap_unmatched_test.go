@@ -21,7 +21,7 @@ const (
 	westTapTriple  = `"west":{"tap":{"type":"keys","keys":"F13"},"tripleTap":{"type":"keys","keys":"F15"}}`
 	westQuadOnly   = `"west":{"quadTap":{"type":"keys","keys":"F16"}}`
 	westTapDouble  = `"west":{"tap":{"type":"keys","keys":"F13"},"doubleTap":{"type":"keys","keys":"F14"}}`
-	westDoubleHold = `"west":{"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E"}}`
+	westDoubleHold = `"west":{"doubleTap":{"type":"keys","keys":"F14"},"hold":{"type":"keys","keys":"E","mode":"hold"}}`
 )
 
 // unmatchedTrace steps prog through steps (runDeadlines: every deadline on the way
@@ -315,7 +315,7 @@ func TestUnmatchedMultiTapDecisionUnderScript(t *testing.T) {
 func TestUnmatchedMultiTapDecisionBeforeAFunctionKeyPress(t *testing.T) {
 	const src = `{"schemaVersion":1,"name":"fn","layers":{"base":{
  "south":{"doubleTap":{"type":"keys","keys":"F14","mode":"tap"}}}},
- "functionSet":{"south":{"press":{"type":"keys","keys":"F15"}}}}`
+ "functionSet":{"south":{"press":{"type":"keys","keys":"F15","mode":"hold"}}}}`
 	got, sent := unmatchedTrace(t, compileLayers(t, src), engine.Options{}, "+south@10 -south@20 +start@30 +south@40 -south@50 -start@60 wait@1000")
 	want := []string{
 		"@10ms south down press unbound level=base binding=/layers/base/south",

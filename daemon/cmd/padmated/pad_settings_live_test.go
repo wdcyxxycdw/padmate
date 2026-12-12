@@ -24,13 +24,13 @@ import (
 // padLiveProfile has a function set (south F1, east F2), a plain binding on
 // every key that can be the function key, and a haptic on west.
 const padLiveProfile = `{"schemaVersion":1,"name":"first","layers":{"base":{
-  "south":{"press":{"type":"keys","keys":"A"}},
-  "east":{"press":{"type":"keys","keys":"B"}},
+  "south":{"press":{"type":"keys","keys":"A","mode":"hold"}},
+  "east":{"press":{"type":"keys","keys":"B","mode":"hold"}},
   "west":{"haptic":"pulse2","press":{"type":"keys","keys":"F13","mode":"tap"}},
-  "back":{"press":{"type":"keys","keys":"V"}},
-  "start":{"press":{"type":"keys","keys":"S"}},
-  "rt":{"press":{"type":"keys","keys":"E"}}}},
- "functionSet":{"south":{"press":{"type":"keys","keys":"F1"}},"east":{"press":{"type":"keys","keys":"F2"}}}}`
+  "back":{"press":{"type":"keys","keys":"V","mode":"hold"}},
+  "start":{"press":{"type":"keys","keys":"S","mode":"hold"}},
+  "rt":{"press":{"type":"keys","keys":"E","mode":"hold"}}}},
+ "functionSet":{"south":{"press":{"type":"keys","keys":"F1","mode":"hold"}},"east":{"press":{"type":"keys","keys":"F2","mode":"hold"}}}}`
 
 // startPadLive starts live mode with config and padLiveProfile, and connects
 // the Xbox pad (device 1, slot 0) and the Joy-Con (device 2, slot 1).

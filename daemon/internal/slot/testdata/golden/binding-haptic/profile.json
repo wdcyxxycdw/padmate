@@ -9,7 +9,7 @@
         "haptic": "pulse2",
         "tap": {"type": "keys", "keys": "F13"},
         "doubleTap": {"type": "keys", "keys": "F14"},
-        "hold": {"type": "keys", "keys": "E"}
+        "hold": {"type": "keys", "keys": "E", "mode": "hold"}
       },
       "north": {"label": "确认", "haptic": "error", "release": {"type": "keys", "keys": "F15"}},
       "rb": {"label": "无触感", "press": {"type": "keys", "keys": "F16", "mode": "tap"}},

@@ -29,13 +29,15 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       },
       "east": {
         "press": {
           "type": "keys",
-          "keys": "B"
+          "keys": "B",
+          "mode": "hold"
         }
       }
     }

@@ -652,10 +652,24 @@ describe("chips of mouse buttons (ADR-0004)", () => {
     ).toBe("X1");
   });
 
-  it("does not take a button for a held modifier", () => {
-    // A press holds its keys by default, which is only worth saying about
-    // modifiers; the button is not one.
-    expect(chips({ profile: buttons }).south.detail).toEqual([]);
+  it("says a mouse button on a press is held, and a shortcut with it is not", () => {
+    // A press holds a mouse button by default, like a modifier; it taps
+    // Ctrl+Z, a wheel notch or a button that says mode "tap".
+    expect(chips({ profile: buttons }).south.detail).toEqual([{ hold: true }]);
+    const taps: Profile = {
+      ...buttons,
+      layers: {
+        base: {
+          south: { press: { type: "keys", keys: "Ctrl+Z" } },
+          east: { press: { type: "keys", keys: "WheelUp" } },
+          west: { press: { type: "keys", keys: "MouseLeft", mode: "tap" } },
+        },
+      },
+    };
+    for (const control of ["south", "east", "west"] as const)
+      expect(chips({ profile: taps })[control].detail.some((s) => s.hold)).toBe(
+        false,
+      );
   });
 });
 

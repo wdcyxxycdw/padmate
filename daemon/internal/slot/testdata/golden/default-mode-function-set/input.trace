@@ -1,0 +1,8 @@
+# The function key (start) is held; south taps Ctrl+Z once, though held 1 s.
++start@0 +south@100 -south@1100
+# East's tap-default function-set key is still held when the function key goes:
+# exactly one tap of F5, nothing left down.
++east@1200 -start@1300 -east@2300
+# Without the function key, south taps A and east holds Shift.
++south@2400 -south@2500
++east@2600 -east@2900
