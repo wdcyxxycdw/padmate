@@ -29,7 +29,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "Z"
+          "keys": "Z",
+          "mode": "hold"
         },
         "release": {
           "type": "layer",
@@ -67,7 +68,8 @@
       "leftstick": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         },
         "release": {
           "type": "layer",
@@ -78,7 +80,8 @@
       "back": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       }
     },
@@ -86,7 +89,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "B"
+          "keys": "B",
+          "mode": "hold"
         },
         "release": {
           "type": "layer",

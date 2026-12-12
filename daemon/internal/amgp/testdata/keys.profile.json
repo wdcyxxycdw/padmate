@@ -29,19 +29,22 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "Shift+1"
+          "keys": "Shift+1",
+          "mode": "hold"
         }
       },
       "east": {
         "press": {
           "type": "keys",
-          "keys": "LCtrl+Shift+/"
+          "keys": "LCtrl+Shift+/",
+          "mode": "hold"
         }
       },
       "west": {
         "press": {
           "type": "keys",
-          "keys": "Shift+Tab"
+          "keys": "Shift+Tab",
+          "mode": "hold"
         }
       },
       "north": {
@@ -53,43 +56,50 @@
       "leftshoulder": {
         "press": {
           "type": "keys",
-          "keys": "LWin+X"
+          "keys": "LWin+X",
+          "mode": "hold"
         }
       },
       "rightshoulder": {
         "press": {
           "type": "keys",
-          "keys": "Num0"
+          "keys": "Num0",
+          "mode": "hold"
         }
       },
       "leftstick": {
         "press": {
           "type": "keys",
-          "keys": "MediaPlayPause"
+          "keys": "MediaPlayPause",
+          "mode": "hold"
         }
       },
       "paddle2": {
         "press": {
           "type": "keys",
-          "keys": "F24"
+          "keys": "F24",
+          "mode": "hold"
         }
       },
       "paddle3": {
         "press": {
           "type": "keys",
-          "keys": "LAlt+,"
+          "keys": "LAlt+,",
+          "mode": "hold"
         }
       },
       "paddle4": {
         "press": {
           "type": "keys",
-          "keys": "Enter"
+          "keys": "Enter",
+          "mode": "hold"
         }
       },
       "dpad.up": {
         "press": {
           "type": "keys",
-          "keys": "Num8"
+          "keys": "Num8",
+          "mode": "hold"
         }
       }
     }

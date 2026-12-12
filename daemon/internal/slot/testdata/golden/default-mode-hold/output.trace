@@ -1,0 +1,10 @@
++LShift@0
+-LShift@300
++Space@400
+-Space@700
++MouseLeft@800
+-MouseLeft@1100
++LCtrl@1200 +LShift@1200
+-LShift@1500 -LCtrl@1500
++LCtrl@1600 +MouseRight@1600
+-MouseRight@1900 -LCtrl@1900

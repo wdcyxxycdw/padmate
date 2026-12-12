@@ -44,30 +44,30 @@ func compileFn(t testing.TB, src string, fn control.Control) *engine.Program {
 // another control's press commits at once (holdPreferred).
 const fnProfile = `{"schemaVersion":1,"name":"fn","layers":{
  "base":{
-  "south":{"press":{"type":"keys","keys":"A"}},
-  "east":{"press":{"type":"keys","keys":"B"}},
-  "west":{"tap":{"type":"keys","keys":"C","mode":"tap"},"hold":{"type":"keys","keys":"D"}},
-  "north":{"press":{"type":"keys","keys":"N"}},
+  "south":{"press":{"type":"keys","keys":"A","mode":"hold"}},
+  "east":{"press":{"type":"keys","keys":"B","mode":"hold"}},
+  "west":{"tap":{"type":"keys","keys":"C","mode":"tap"},"hold":{"type":"keys","keys":"D","mode":"hold"}},
+  "north":{"press":{"type":"keys","keys":"N","mode":"hold"}},
   "rightshoulder":{"tap":{"type":"keys","keys":"F6","mode":"tap"},"hold":{"type":"keys","keys":"Shift"}},
   "leftshoulder":{"press":{"type":"layer","layer":"alt","op":"hold"}},
-  "dpad.up":{"press":{"type":"keys","keys":"U"}},
-  "dpad.left":{"press":{"type":"keys","keys":"L"}},
+  "dpad.up":{"press":{"type":"keys","keys":"U","mode":"hold"}},
+  "dpad.left":{"press":{"type":"keys","keys":"L","mode":"hold"}},
   "lt":{"press":{"type":"keys","keys":"Alt"}},
-  "back":{"press":{"type":"keys","keys":"V"}},
-  "guide":{"press":{"type":"keys","keys":"G"}},
-  "start":{"press":{"type":"keys","keys":"S"}}
+  "back":{"press":{"type":"keys","keys":"V","mode":"hold"}},
+  "guide":{"press":{"type":"keys","keys":"G","mode":"hold"}},
+  "start":{"press":{"type":"keys","keys":"S","mode":"hold"}}
  },
- "alt":{"south":{"press":{"type":"keys","keys":"X"}}}},
+ "alt":{"south":{"press":{"type":"keys","keys":"X","mode":"hold"}}}},
  "functionSet":{
-  "south":{"label":"Redo","press":{"type":"keys","keys":"F1"}},
-  "west":{"press":{"type":"keys","keys":"F2"}},
-  "north":{"press":{"type":"keys","keys":"F5"}},
+  "south":{"label":"Redo","press":{"type":"keys","keys":"F1","mode":"hold"}},
+  "west":{"press":{"type":"keys","keys":"F2","mode":"hold"}},
+  "north":{"press":{"type":"keys","keys":"F5","mode":"hold"}},
   "dpad.up":{"block":true},
   "dpad.left":{"label":"only a label"},
-  "lt":{"press":{"type":"keys","keys":"F3"}},
-  "back":{"press":{"type":"keys","keys":"F7"}},
-  "guide":{"press":{"type":"keys","keys":"F8"}},
-  "start":{"press":{"type":"keys","keys":"F9"}}
+  "lt":{"press":{"type":"keys","keys":"F3","mode":"hold"}},
+  "back":{"press":{"type":"keys","keys":"F7","mode":"hold"}},
+  "guide":{"press":{"type":"keys","keys":"F8","mode":"hold"}},
+  "start":{"press":{"type":"keys","keys":"F9","mode":"hold"}}
  }}`
 
 func TestFunctionKeySets(t *testing.T) {
@@ -177,7 +177,7 @@ func TestFunctionKeySetOfATrigger(t *testing.T) {
 // binds is while the overlay is.
 func TestFunctionKeySetOfVirtualControls(t *testing.T) {
 	const src = `{"schemaVersion":1,"name":"fn","analog":{"ls":{"mode":"fourWay"},"rs":{"mode":"knob"}},"layers":{"base":{}},
- "functionSet":{"ls.up":{"press":{"type":"keys","keys":"U"}},"rs.cw":{"press":{"type":"keys","keys":"R","mode":"tap"}}}}`
+ "functionSet":{"ls.up":{"press":{"type":"keys","keys":"U","mode":"hold"}},"rs.cw":{"press":{"type":"keys","keys":"R","mode":"tap"}}}}`
 	for _, tc := range []struct{ name, steps, want string }{
 		{"direction", "+start@0 lefty=-30000@10 lefty=0@20 -start@30", "@10 down decl/1 U"},
 		{"direction without the key", "lefty=-30000@10 lefty=0@20", ""},
@@ -251,17 +251,17 @@ func TestOtherCenterKeysAreOrdinary(t *testing.T) {
 // changes nothing, and the old functionKeys are merged into the one set, start's
 // first and back's for the controls start's does not bind (ADR-0012).
 func TestFunctionKeyWithoutASet(t *testing.T) {
-	const plain = `{"schemaVersion":1,"name":"none","layers":{"base":{"south":{"press":{"type":"keys","keys":"A"}}}}}`
+	const plain = `{"schemaVersion":1,"name":"none","layers":{"base":{"south":{"press":{"type":"keys","keys":"A","mode":"hold"}}}}}`
 	r := &recorder{}
 	e := engine.New(compileLayers(t, plain), r, engine.Options{})
 	runDeadlines(t, e, r, "+start@0 +south@10 -south@20 -start@30")
 	if got, want := r.String(), "@10 down decl/1 A, @20 up decl/1 A"; got != want {
 		t.Errorf("sent %q; want %q", got, want)
 	}
-	const old = `{"schemaVersion":1,"name":"old","layers":{"base":{"south":{"press":{"type":"keys","keys":"A"}},"north":{"press":{"type":"keys","keys":"N"}},"east":{"press":{"type":"keys","keys":"B"}}}},
+	const old = `{"schemaVersion":1,"name":"old","layers":{"base":{"south":{"press":{"type":"keys","keys":"A","mode":"hold"}},"north":{"press":{"type":"keys","keys":"N","mode":"hold"}},"east":{"press":{"type":"keys","keys":"B","mode":"hold"}}}},
  "functionKeys":{
-  "back":{"south":{"press":{"type":"keys","keys":"F1"}},"north":{"press":{"type":"keys","keys":"F2"}}},
-  "start":{"south":{"press":{"type":"keys","keys":"F4"}}}}}`
+  "back":{"south":{"press":{"type":"keys","keys":"F1","mode":"hold"}},"north":{"press":{"type":"keys","keys":"F2","mode":"hold"}}},
+  "start":{"south":{"press":{"type":"keys","keys":"F4","mode":"hold"}}}}}`
 	for _, tc := range []struct {
 		name string
 		fn   control.Control
@@ -432,7 +432,7 @@ func TestFunctionKeyDecisions(t *testing.T) {
 // changes it (ARCHITECTURE §7.4).
 func TestFunctionKeyExitPaths(t *testing.T) {
 	prog := compileLayers(t, fnProfile)
-	plain := compileLayers(t, `{"schemaVersion":1,"name":"plain","layers":{"base":{"south":{"press":{"type":"keys","keys":"A"}}}}}`)
+	plain := compileLayers(t, `{"schemaVersion":1,"name":"plain","layers":{"base":{"south":{"press":{"type":"keys","keys":"A","mode":"hold"}}}}}`)
 	other := compileFn(t, fnProfile, control.Back)
 	for _, tc := range []struct {
 		name   string
@@ -495,7 +495,7 @@ func TestFunctionKeyExitPaths(t *testing.T) {
 // What the press after an exit path sends, exactly.
 func TestFunctionKeyAfterExitPaths(t *testing.T) {
 	prog := compileLayers(t, fnProfile)
-	plain := compileLayers(t, `{"schemaVersion":1,"name":"plain","layers":{"base":{"south":{"press":{"type":"keys","keys":"A"}}}}}`)
+	plain := compileLayers(t, `{"schemaVersion":1,"name":"plain","layers":{"base":{"south":{"press":{"type":"keys","keys":"A","mode":"hold"}}}}}`)
 	for _, tc := range []struct {
 		name  string
 		exit  func(e *engine.Engine)
@@ -540,8 +540,8 @@ func TestFunctionKeyAfterExitPaths(t *testing.T) {
 // A set is part of the program: Reload takes the new one, and bindings the old
 // set had are gone with it.
 func TestFunctionKeyReloadChangesTheSet(t *testing.T) {
-	const next = `{"schemaVersion":1,"name":"fn2","layers":{"base":{"south":{"press":{"type":"keys","keys":"A"}}}},
- "functionSet":{"south":{"press":{"type":"keys","keys":"F9"}}}}`
+	const next = `{"schemaVersion":1,"name":"fn2","layers":{"base":{"south":{"press":{"type":"keys","keys":"A","mode":"hold"}}}},
+ "functionSet":{"south":{"press":{"type":"keys","keys":"F9","mode":"hold"}}}}`
 	r := &recorder{}
 	e := engine.New(compileLayers(t, fnProfile), r, engine.Options{})
 	runDeadlines(t, e, r, "+start@0")
@@ -662,20 +662,20 @@ func TestFunctionKeyReloadChangesTheKey(t *testing.T) {
 func TestFunctionKeyHints(t *testing.T) {
 	const src = `{"schemaVersion":1,"name":"hints","layers":{"base":{
  "rightshoulder":{"label":"hints","press":{"type":"hud","op":"hints"}},
- "south":{"label":"Undo","press":{"type":"keys","keys":"Ctrl+Z"}},
+ "south":{"label":"Undo","press":{"type":"keys","keys":"Ctrl+Z","mode":"hold"}},
  "east":{"press":{"type":"keys","keys":"Space"}},
- "west":{"press":{"type":"keys","keys":"W"}},
- "back":{"label":"Paste","press":{"type":"keys","keys":"Ctrl+V"}},
- "start":{"label":"Save","press":{"type":"keys","keys":"Ctrl+S"}},
- "dpad.up":{"label":"Up","press":{"type":"keys","keys":"U"}}}},
+ "west":{"press":{"type":"keys","keys":"W","mode":"hold"}},
+ "back":{"label":"Paste","press":{"type":"keys","keys":"Ctrl+V","mode":"hold"}},
+ "start":{"label":"Save","press":{"type":"keys","keys":"Ctrl+S","mode":"hold"}},
+ "dpad.up":{"label":"Up","press":{"type":"keys","keys":"U","mode":"hold"}}}},
  "functionSet":{
-   "south":{"label":"Redo","press":{"type":"keys","keys":"Ctrl+Y"}},
-   "north":{"press":{"type":"keys","keys":"F5"}},
+   "south":{"label":"Redo","press":{"type":"keys","keys":"Ctrl+Y","mode":"hold"}},
+   "north":{"press":{"type":"keys","keys":"F5","mode":"hold"}},
    "west":{"block":true},
-   "east":{"label":"Fill","press":{"type":"keys","keys":"F"}},
-   "back":{"label":"Copy","press":{"type":"keys","keys":"Ctrl+C"}},
-   "start":{"label":"Never","press":{"type":"keys","keys":"Q"}},
-   "dpad.up":{"press":{"type":"keys","keys":"F6"}}}}`
+   "east":{"label":"Fill","press":{"type":"keys","keys":"F","mode":"hold"}},
+   "back":{"label":"Copy","press":{"type":"keys","keys":"Ctrl+C","mode":"hold"}},
+   "start":{"label":"Never","press":{"type":"keys","keys":"Q","mode":"hold"}},
+   "dpad.up":{"press":{"type":"keys","keys":"F6","mode":"hold"}}}}`
 	const normal = "on:south=Undo | east=Space | west=W | back=Paste | dpad.up=Up"
 	const underSet = "on:south=Redo | east=Fill | north=F5 | back=Copy | dpad.up=F6"
 	t.Run("the key is held first", func(t *testing.T) {
@@ -737,9 +737,9 @@ func TestFunctionKeyHints(t *testing.T) {
 // global() handler is above the set, a base handler is below it.
 func TestFunctionKeysAndScripts(t *testing.T) {
 	const src = `{"schemaVersion":1,"name":"fn","script":{"entry":"main.ts","api":"0.21"},"layers":{"base":{
- "south":{"press":{"type":"keys","keys":"A"}},
- "east":{"press":{"type":"keys","keys":"B"}}}},
- "functionSet":{"south":{"press":{"type":"keys","keys":"F1"}},"north":{"press":{"type":"keys","keys":"F2"}}}}`
+ "south":{"press":{"type":"keys","keys":"A","mode":"hold"}},
+ "east":{"press":{"type":"keys","keys":"B","mode":"hold"}}}},
+ "functionSet":{"south":{"press":{"type":"keys","keys":"F1","mode":"hold"}},"north":{"press":{"type":"keys","keys":"F2","mode":"hold"}}}}`
 	entry := func(c control.Control, scope string) engine.GestureEntry {
 		return engine.GestureEntry{ID: 1, Control: c, Gesture: engine.GesturePress, Scope: scope}
 	}
@@ -929,8 +929,8 @@ func TestCompileFunctionKeys(t *testing.T) {
 // level of the decisions is the same function:<key>.
 func TestCompileOldFunctionKeys(t *testing.T) {
 	const old = `{"schemaVersion":1,"name":"old","layers":{"base":{}},
- "functionKeys":{"back":{"south":{"press":{"type":"keys","keys":"F1"}},"east":{"press":{"type":"keys","keys":"F2"}}},
-  "start":{"south":{"press":{"type":"keys","keys":"F4"}}}}}`
+ "functionKeys":{"back":{"south":{"press":{"type":"keys","keys":"F1","mode":"hold"}},"east":{"press":{"type":"keys","keys":"F2","mode":"hold"}}},
+  "start":{"south":{"press":{"type":"keys","keys":"F4","mode":"hold"}}}}}`
 	prog := compileLayers(t, old)
 	var listed []string
 	for _, bi := range prog.Bindings() {
@@ -953,7 +953,7 @@ func TestFunctionKeyBetweenTaps(t *testing.T) {
 		// The set rebinds south as a plain press.
 		press = `{"schemaVersion":1,"name":"fn","layers":{"base":{
  "south":{"tap":{"type":"keys","keys":"F13","mode":"tap"},"doubleTap":{"type":"keys","keys":"F14","mode":"tap"}}}},
- "functionSet":{"south":{"press":{"type":"keys","keys":"F15"}}}}`
+ "functionSet":{"south":{"press":{"type":"keys","keys":"F15","mode":"hold"}}}}`
 		// The set blocks south.
 		block = `{"schemaVersion":1,"name":"fn","layers":{"base":{
  "south":{"tap":{"type":"keys","keys":"F13","mode":"tap"},"doubleTap":{"type":"keys","keys":"F14","mode":"tap"}}}},
@@ -965,7 +965,7 @@ func TestFunctionKeyBetweenTaps(t *testing.T) {
 		// The set does not bind south.
 		other = `{"schemaVersion":1,"name":"fn","layers":{"base":{
  "south":{"tap":{"type":"keys","keys":"F13","mode":"tap"},"doubleTap":{"type":"keys","keys":"F14","mode":"tap"}}}},
- "functionSet":{"east":{"press":{"type":"keys","keys":"F15"}}}}`
+ "functionSet":{"east":{"press":{"type":"keys","keys":"F15","mode":"hold"}}}}`
 	)
 	for _, tc := range []struct{ name, src, steps, want string }{
 		{

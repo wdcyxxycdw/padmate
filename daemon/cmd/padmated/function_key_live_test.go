@@ -14,16 +14,16 @@ import (
 // too. Both also bind guide, which padmate never maps (ADR-0012). Everything
 // holds its key (no mode), so that the printer shows each press and release.
 const functionKeyLiveProfile = `{"schemaVersion":1,"name":"first","layers":{"base":{
-	"south":{"press":{"type":"keys","keys":"F13"}},
-	"east":{"press":{"type":"keys","keys":"Space"}},
-	"back":{"press":{"type":"keys","keys":"F15"}},
-	"start":{"press":{"type":"keys","keys":"F16"}},
-	"guide":{"press":{"type":"keys","keys":"F18"}}}},
+	"south":{"press":{"type":"keys","keys":"F13","mode":"hold"}},
+	"east":{"press":{"type":"keys","keys":"Space","mode":"hold"}},
+	"back":{"press":{"type":"keys","keys":"F15","mode":"hold"}},
+	"start":{"press":{"type":"keys","keys":"F16","mode":"hold"}},
+	"guide":{"press":{"type":"keys","keys":"F18","mode":"hold"}}}},
  "functionSet":{
-	"south":{"press":{"type":"keys","keys":"F1"}},
-	"back":{"press":{"type":"keys","keys":"F5"}},
-	"start":{"press":{"type":"keys","keys":"F6"}},
-	"guide":{"press":{"type":"keys","keys":"F7"}}}}`
+	"south":{"press":{"type":"keys","keys":"F1","mode":"hold"}},
+	"back":{"press":{"type":"keys","keys":"F5","mode":"hold"}},
+	"start":{"press":{"type":"keys","keys":"F6","mode":"hold"}},
+	"guide":{"press":{"type":"keys","keys":"F7","mode":"hold"}}}}`
 
 // functionKey returns the function key that slot 0 runs: the one of its
 // controller (ADR-0017).

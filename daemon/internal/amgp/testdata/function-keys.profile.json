@@ -29,7 +29,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       },
       "leftshoulder": {
@@ -47,7 +48,8 @@
       "east": {
         "press": {
           "type": "keys",
-          "keys": "F3"
+          "keys": "F3",
+          "mode": "hold"
         }
       },
       "west": {
@@ -134,13 +136,15 @@
     "south": {
       "press": {
         "type": "keys",
-        "keys": "F1"
+        "keys": "F1",
+        "mode": "hold"
       }
     },
     "east": {
       "press": {
         "type": "keys",
-        "keys": "F2"
+        "keys": "F2",
+        "mode": "hold"
       }
     },
     "west": {
@@ -170,7 +174,8 @@
     "start": {
       "press": {
         "type": "keys",
-        "keys": "B"
+        "keys": "B",
+        "mode": "hold"
       }
     },
     "touchpad": {

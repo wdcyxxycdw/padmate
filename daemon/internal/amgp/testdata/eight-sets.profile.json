@@ -29,7 +29,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F1"
+          "keys": "F1",
+          "mode": "hold"
         },
         "release": {
           "type": "layer",
@@ -42,7 +43,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F2"
+          "keys": "F2",
+          "mode": "hold"
         },
         "release": {
           "type": "layer",
@@ -55,7 +57,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F3"
+          "keys": "F3",
+          "mode": "hold"
         },
         "release": {
           "type": "layer",
@@ -68,7 +71,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F4"
+          "keys": "F4",
+          "mode": "hold"
         },
         "release": {
           "type": "layer",
@@ -81,7 +85,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F5"
+          "keys": "F5",
+          "mode": "hold"
         },
         "release": {
           "type": "layer",
@@ -94,7 +99,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F6"
+          "keys": "F6",
+          "mode": "hold"
         },
         "release": {
           "type": "layer",
@@ -107,7 +113,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F7"
+          "keys": "F7",
+          "mode": "hold"
         },
         "release": {
           "type": "layer",
@@ -120,7 +127,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F8"
+          "keys": "F8",
+          "mode": "hold"
         },
         "release": {
           "type": "layer",

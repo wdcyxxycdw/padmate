@@ -378,7 +378,8 @@ Switch 2 的 Joy-Con，由 padmate 自己经蓝牙 LE 读取（§5.3.1，[手柄
 **动作规则**：`profile.Parse`、`Compile`、`engine.CheckBinding` 检查同样的规则，所以 `Parse` 返回的模型总能编译。
 
 - release、tap、doubleTap、tripleTap、quadTap 在松开之后才执行，没有可按住的对象：keys 动作只能 tap 模式、不能带 repeat，层动作不能 `op:"hold"`。这保证不会留下没人结束的按住（不变量 1）。
-- KeySpec 数组（键序列）只能 tap 模式、不能带 repeat；press/hold 不写 mode 时默认 hold，所以数组要写 `"mode":"tap"`。repeat 的 `style`：`typematic` 用 hold 模式，`tap` 用 tap 模式，不写则跟随 mode。
+- **默认 mode**（`profile.DefaultMode`，Go 里的唯一来源；TS 镜像是 `app/src/renderer/editor/shortcut-keys.ts`）：keys 动作不写 `mode` 时，release、tap、doubleTap、tripleTap、quadTap 上是 tap。press 与 hold 上，单个 KeySpec 只有修饰键（Shift、Ctrl、Alt、Win，含左右侧和组合）、恰好是 Space、或是鼠标键（带不带修饰键都算），或带 `repeat` 时是 hold；其余快捷键（A、Ctrl+Z、Ctrl+Space、F 键、滚轮格、媒体键、KeySpec 数组）是 tap：手势触发时完整按下再抬起一次，按住期间不再发，松开也不发。写了 `mode` 一律以它为准。这是语义变更，`schemaVersion` 不变：旧文件照常加载，但按这条规则运行（按在 press 上的 `"]"` 过去按住会连发，现在只发一次）。AntiMicroX 导入器在原本要按住的地方写明 `"mode":"hold"`。
+- KeySpec 数组（键序列）只能 tap 模式、不能带 repeat；在 press/hold 上默认就是 tap，不必写 `mode`。repeat 的 `style`：`typematic` 用 hold 模式，`tap` 用 tap 模式，不写则跟随 mode（带 repeat 时默认 hold）。
 - 主键是鼠标按键的 keys 动作不能带 typematic 连发（按住时再按会被应用当作双击），IPC 保存（`profilelib.Put`）同样拒绝；tap 风格连发可用。
 - mouse、HUD 动作不按键，没有 `mode`、`repeat`。sequence 与 text 动作同样不按住任何东西，每个手势都能用；`steps` 过 `keys.ValidateSteps`，文字过 `keys.ValidateText`。触发时引擎调一次 `Output.Sequence` 或 `TypeText`；引擎不计时，排队、等待、字符间隔和取消都在 Arbiter（§8.2）。
 
@@ -389,7 +390,7 @@ Switch 2 的 Joy-Con，由 padmate 自己经蓝牙 LE 读取（§5.3.1，[手柄
 
 **多击**：达到绑定声明的最大次数时立即提交；窗口到期，或之后到来的其他控件按下时，提交已有计数。窗口从松开的原始时间起算 `multiTapMs`。
 
-**按压周期与 press-owner**：每次按下都开始一个周期（无绑定也是），周期号每个 Engine 一个计数器，不复用。输出的 owner 是 `decl/<cycle>`，slot 再加 slot 号和 profile 代数。hold mode 按下时 `Down`，松开时 `Up` 按下时记下的组合，不重新查绑定；tap mode 按下时 `Tap`，松开什么也不做。
+**按压周期与 press-owner**：每次按下都开始一个周期（无绑定也是），周期号每个 Engine 一个计数器，不复用。输出的 owner 是 `decl/<cycle>`，slot 再加 slot 号和 profile 代数。hold mode（写明的，或按上面的默认值定的）按下时 `Down`，松开时 `Up` 按下时记下的组合，不重新查绑定；tap mode 按下时 `Tap`，松开什么也不做。
 
 **生命周期**：
 
@@ -690,7 +691,7 @@ Step    := {keys: KeySpec} | {wait: 1..10000} | {text}      // 一步一个成�
 
 | 手势 | 默认 mode | keys 动作 | 层动作 |
 |---|---|---|---|
-| press、hold | hold | hold 或 tap；KeySpec 数组只配 tap 且不带 repeat | 全部 op |
+| press、hold | 按键种类定（规则见 §7.7）：只有修饰键、单独的 Space、鼠标键或带 repeat 时 hold，其余 tap | hold 或 tap；KeySpec 数组只配 tap 且不带 repeat | 全部 op |
 | tap / doubleTap / tripleTap / quadTap、release | tap | 只能 tap，不带 repeat | `hold` 以外 |
 
 `macro`、`sequence`、`text` 可用于所有手势。

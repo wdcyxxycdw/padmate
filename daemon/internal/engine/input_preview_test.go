@@ -13,7 +13,7 @@ import (
 func TestInputPreviewIsIndependentAndNeverDispatches(t *testing.T) {
 	r := &recorder{}
 	callbacks := 0
-	e := engine.New(compileAnalog(t, `{"ls":{"directionDelayMs":10}}`, `"south":{"press":{"type":"keys","keys":"F13","mode":"hold"}},"ls.up":{"press":{"type":"keys","keys":"F14"}}`), r, engine.Options{
+	e := engine.New(compileAnalog(t, `{"ls":{"directionDelayMs":10}}`, `"south":{"press":{"type":"keys","keys":"F13","mode":"hold"}},"ls.up":{"press":{"type":"keys","keys":"F14","mode":"hold"}}`), r, engine.Options{
 		Button:      func(engine.ButtonEvent) bool { callbacks++; return false },
 		LayerChange: func(engine.LayerState) { callbacks++ },
 		Script:      func(engine.ScriptActionEvent) { callbacks++ },

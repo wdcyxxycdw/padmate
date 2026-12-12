@@ -1,5 +1,5 @@
-6:51: error: a key sequence needs mode "tap" (/layers/base/south/press/keys)
-	> ["Ctrl+K", "S"]}},
+6:76: error: a key sequence needs mode "tap" (/layers/base/south/press/mode)
+	> "hold"}},
 8:86: error: a key sequence cannot repeat (/layers/base/west/hold/repeat)
 	> {}}},
 9:66: error: layer hold action is only valid for press/hold (/layers/base/north/tap/op)

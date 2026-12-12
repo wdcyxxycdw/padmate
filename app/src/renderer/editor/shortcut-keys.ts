@@ -1,6 +1,9 @@
 // KeySpec chords as apps see them, for the shortcut table: sides of
 // modifiers dropped, aliases folded, scan codes of F13–F24 named. Pure.
-import type { ProfileAction } from "../../shared/generated/schema";
+import type {
+  ProfileAction,
+  ProfileKeysAction,
+} from "../../shared/generated/schema";
 import type { Gesture } from "./editor-model";
 
 export type Modifier = "Ctrl" | "Shift" | "Alt" | "Win";
@@ -322,9 +325,41 @@ export function usesHighFunctionKey(keys: string | string[]): boolean {
   });
 }
 
+const buttonSet = new Set<string>(mouseButtons);
+
 /**
- * Whether an action keeps keys down while the button is held: a press or
- * hold gesture whose single chord is in hold mode, which it is by default.
+ * The mode of a keys action that writes none, as the daemon resolves it
+ * (profile.DefaultMode). Release, tap and the multi-taps tap. A press or a
+ * hold holds a single shortcut of modifiers only ("Shift", "Ctrl+Alt"),
+ * Space alone, a mouse button with or without modifiers, and any shortcut
+ * with a repeat; it taps the rest ("Ctrl+Z", "F5", a wheel notch, a media
+ * key, a list of shortcuts). A repeat whose style is "tap" taps again.
+ */
+export function defaultKeysMode(
+  gesture: Gesture,
+  action: Pick<ProfileKeysAction, "keys" | "repeat">,
+): "tap" | "hold" {
+  if (gesture !== "press" && gesture !== "hold") return "tap";
+  if (action.repeat) return action.repeat.style === "tap" ? "tap" : "hold";
+  if (typeof action.keys !== "string") return "tap";
+  const chord = parseChord(action.keys);
+  if (!chord) return "tap";
+  if (chord.key === null) return "hold";
+  if (buttonSet.has(chord.key)) return "hold";
+  return chord.key === "Space" && chord.mods.size === 0 ? "hold" : "tap";
+}
+
+/** The mode a keys action has: its own, or the default of its gesture. */
+export function effectiveKeysMode(
+  gesture: Gesture,
+  action: ProfileKeysAction,
+): "tap" | "hold" {
+  return action.mode ?? defaultKeysMode(gesture, action);
+}
+
+/**
+ * Whether an action keeps keys down while the button is held: a keys action
+ * of a single shortcut on a press or hold gesture whose mode is hold.
  */
 export function isHoldAction(
   gesture: Gesture,
@@ -333,8 +368,5 @@ export function isHoldAction(
   if (action?.type !== "keys") return false;
   if (gesture !== "press" && gesture !== "hold") return false;
   if (Array.isArray(action.keys)) return false;
-  return (
-    (action.mode ?? (action.repeat?.style === "tap" ? "tap" : "hold")) ===
-    "hold"
-  );
+  return effectiveKeysMode(gesture, action) === "hold";
 }

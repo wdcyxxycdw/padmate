@@ -20,7 +20,7 @@ func TestTapRepeatExplicitZeroAndRelease(t *testing.T) {
 }
 
 func TestTapRepeatStopsAtBufferedPhysicalRelease(t *testing.T) {
-	p := compile(t, `"east":{"press":{"type":"keys","keys":"A","repeat":{"style":"tap","delayMs":0,"rateHz":1000}}},"west":{"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"E"}},"south":{"press":{"type":"keys","keys":"Ctrl+Z","mode":"tap"}}`)
+	p := compile(t, `"east":{"press":{"type":"keys","keys":"A","repeat":{"style":"tap","delayMs":0,"rateHz":1000}}},"west":{"tap":{"type":"keys","keys":"B"},"hold":{"type":"keys","keys":"E","mode":"hold"}},"south":{"press":{"type":"keys","keys":"Ctrl+Z","mode":"tap"}}`)
 	r := &recorder{}
 	e := engine.New(p, r, engine.Options{})
 	runDeadlines(t, e, r, "+east@0 +west@100 +south@110 -east@115 wait@350 -south@400 -west@410 wait@500")

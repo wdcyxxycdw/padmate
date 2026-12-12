@@ -33,7 +33,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "K"
+          "keys": "K",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 400
@@ -42,7 +43,8 @@
       "east": {
         "hold": {
           "type": "keys",
-          "keys": "F12"
+          "keys": "F12",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 500
@@ -57,7 +59,8 @@
       "north": {
         "hold": {
           "type": "keys",
-          "keys": "L"
+          "keys": "L",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 610
@@ -83,7 +86,8 @@
       "rightshoulder": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         },
         "release": {
           "type": "keys",
@@ -97,7 +101,8 @@
         },
         "hold": {
           "type": "keys",
-          "keys": "Q"
+          "keys": "Q",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 250
@@ -118,7 +123,8 @@
       "rightstick": {
         "hold": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         },
         "timing": {
           "holdMs": 300

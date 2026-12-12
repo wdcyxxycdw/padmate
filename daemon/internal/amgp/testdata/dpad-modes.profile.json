@@ -32,31 +32,36 @@
       "dpad.up": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       },
       "dpad.upleft": {
         "press": {
           "type": "keys",
-          "keys": "Home"
+          "keys": "Home",
+          "mode": "hold"
         }
       },
       "dpad.upright": {
         "press": {
           "type": "keys",
-          "keys": "PageUp"
+          "keys": "PageUp",
+          "mode": "hold"
         }
       },
       "dpad.downleft": {
         "press": {
           "type": "keys",
-          "keys": "End"
+          "keys": "End",
+          "mode": "hold"
         }
       },
       "dpad.downright": {
         "press": {
           "type": "keys",
-          "keys": "PageDown"
+          "keys": "PageDown",
+          "mode": "hold"
         }
       }
     },
@@ -64,13 +69,15 @@
       "dpad.up": {
         "press": {
           "type": "keys",
-          "keys": "F2"
+          "keys": "F2",
+          "mode": "hold"
         }
       },
       "dpad.upright": {
         "press": {
           "type": "keys",
-          "keys": "F1"
+          "keys": "F1",
+          "mode": "hold"
         }
       }
     }

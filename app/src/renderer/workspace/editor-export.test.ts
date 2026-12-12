@@ -230,6 +230,29 @@ describe("shortcut table", () => {
     ]);
   });
 
+  it("says a modifier is held only when its gesture holds it", () => {
+    const profile: Profile = {
+      schemaVersion: 1,
+      name: "Paint",
+      layers: {
+        base: {
+          leftshoulder: { press: { type: "keys", keys: "Shift" } },
+          rightshoulder: { hold: { type: "keys", keys: "Ctrl" } },
+          lt: { tap: { type: "keys", keys: "Alt" } },
+          rt: { doubleTap: { type: "keys", keys: "Ctrl", mode: "hold" } },
+          south: { press: { type: "keys", keys: "Ctrl+Z", mode: "hold" } },
+        },
+      },
+    };
+    expect(shortcutSheet(profile, options()).rows).toEqual([
+      ["LB", "Shift", "（按住即可，无需设置）"],
+      ["RB", "Ctrl", "（按住即可，无需设置）"],
+      ["LT", "Alt", "（无需设置）"],
+      ["RT", "Ctrl", "（无需设置）"],
+      ["A", "Ctrl+Z", "（未命名，通常已是默认）"],
+    ]);
+  });
+
   it("says a modifier held alone needs no setting", () => {
     const base = {
       leftshoulder: { label: "Ctrl", press: { type: "keys", keys: "LCtrl" } },

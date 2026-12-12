@@ -70,7 +70,7 @@ func TestMacroAction(t *testing.T) {
 func TestButtonObserver(t *testing.T) {
 	r := &recorder{}
 	var seen []string
-	e := engine.New(compileAnalog(t, `{"ls":{"directionDelayMs":0}}`, `"south":{"press":{"type":"keys","keys":"F13","mode":"hold"}},"ls.up":{"press":{"type":"keys","keys":"U"}}`), r, engine.Options{
+	e := engine.New(compileAnalog(t, `{"ls":{"directionDelayMs":0}}`, `"south":{"press":{"type":"keys","keys":"F13","mode":"hold"}},"ls.up":{"press":{"type":"keys","keys":"U","mode":"hold"}}`), r, engine.Options{
 		ButtonObserver: func(ev engine.ButtonEvent) { seen = append(seen, fmt.Sprintf("%s %v", ev.Control, ev.Down)) },
 	})
 	e.Step(engine.Input{Kind: engine.InputButton, Control: control.South, Down: true})

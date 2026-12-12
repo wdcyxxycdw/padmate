@@ -93,11 +93,11 @@ func (h *hsim) wantShown(when, want string) {
 // each kind of label: a label, a shortcut, a sequence, a script, a macro, a
 // layer, a precision action, and a binding with nothing to show.
 const hintsProfile = `{"schemaVersion":1,"name":"stack","defaultLayer":"base","script":{"entry":"main.ts","api":"0.21"},
-"common":{"misc4":{"label":"通用","press":{"type":"keys","keys":"F1"}},"back":{"press":{"type":"keys","keys":"F2"}}},
+"common":{"misc4":{"label":"通用","press":{"type":"keys","keys":"F1","mode":"hold"}},"back":{"press":{"type":"keys","keys":"F2","mode":"hold"}}},
 "layers":{
 "base":{
  "rightshoulder":{"label":"提示","press":{"type":"hud","op":"hints"}},
- "south":{"label":"撤销","press":{"type":"keys","keys":"Ctrl+Z"}},
+ "south":{"label":"撤销","press":{"type":"keys","keys":"Ctrl+Z","mode":"hold"}},
  "east":{"press":{"type":"keys","keys":"Space"}},
  "west":{"press":{"type":"script","name":"brush"}},
  "north":{"tap":{"type":"keys","keys":"Ctrl+S","mode":"tap"},"hold":{"type":"layer","layer":"fn","op":"hold"}},
@@ -114,9 +114,9 @@ const hintsProfile = `{"schemaVersion":1,"name":"stack","defaultLayer":"base","s
  "lt":{"press":{"type":"keys","keys":"Alt"}}
 },
 "fn":{
- "south":{"label":"重做","press":{"type":"keys","keys":"Ctrl+Y"}},
+ "south":{"label":"重做","press":{"type":"keys","keys":"Ctrl+Y","mode":"hold"}},
  "east":{"block":true},
- "misc4":{"label":"fn 返回","press":{"type":"keys","keys":"F5"}},
+ "misc4":{"label":"fn 返回","press":{"type":"keys","keys":"F5","mode":"hold"}},
  "misc3":{"press":{"type":"layer","layer":"extra","op":"hold"}},
  "lt":{"press":{"type":"keys","keys":"Shift"}}
 },
@@ -256,8 +256,8 @@ func TestHintsActionTexts(t *testing.T) {
  "north":{"hold":{"type":"hud","op":"hints"}},
  "misc2":{"release":{"type":"keys","keys":"F7"},"tap":{"type":"keys","keys":"F6","mode":"tap"}},
  "misc3":{"doubleTap":{"type":"keys","keys":"F8","mode":"tap"},"release":{"type":"keys","keys":"F9"}},
- "back":{"label":"label wins","press":{"type":"keys","keys":"F10"}},
- "misc1":{"hold":{"type":"keys","keys":"F11"},"doubleTap":{"type":"keys","keys":"F12","mode":"tap"}}
+ "back":{"label":"label wins","press":{"type":"keys","keys":"F10","mode":"hold"}},
+ "misc1":{"hold":{"type":"keys","keys":"F11","mode":"hold"},"doubleTap":{"type":"keys","keys":"F12","mode":"tap"}}
 }}}`
 	h := newHsim(t, src)
 	h.press("rightshoulder")
@@ -279,10 +279,10 @@ func TestHintsLabelIsCleaned(t *testing.T) {
 	long := strings.Repeat("长", 70)
 	src := `{"schemaVersion":1,"name":"clean","layers":{"base":{
  "rightshoulder":{"press":{"type":"hud","op":"hints"}},
- "south":{"label":"\t a \u0000b\u0007\r\n  c  d ","press":{"type":"keys","keys":"A"}},
- "east":{"label":"` + long + `","press":{"type":"keys","keys":"B"}},
- "west":{"label":"` + strings.Repeat("字", 64) + `","press":{"type":"keys","keys":"C"}},
- "north":{"label":" \u0001 ","press":{"type":"keys","keys":"D"}}
+ "south":{"label":"\t a \u0000b\u0007\r\n  c  d ","press":{"type":"keys","keys":"A","mode":"hold"}},
+ "east":{"label":"` + long + `","press":{"type":"keys","keys":"B","mode":"hold"}},
+ "west":{"label":"` + strings.Repeat("字", 64) + `","press":{"type":"keys","keys":"C","mode":"hold"}},
+ "north":{"label":" \u0001 ","press":{"type":"keys","keys":"D","mode":"hold"}}
 }}}`
 	h := newHsim(t, src)
 	h.press("rightshoulder")
@@ -389,7 +389,7 @@ func TestHintsReloadUsesTheNewProgram(t *testing.T) {
 func TestHintsHoldGesture(t *testing.T) {
 	const src = `{"schemaVersion":1,"name":"hold","layers":{"base":{
  "rightshoulder":{"tap":{"type":"keys","keys":"T","mode":"tap"},"hold":{"type":"hud","op":"hints"}},
- "south":{"label":"A","press":{"type":"keys","keys":"A"}}
+ "south":{"label":"A","press":{"type":"keys","keys":"A","mode":"hold"}}
 }}}`
 	h := newHsim(t, src)
 	h.press("rightshoulder")
@@ -422,7 +422,7 @@ func TestHintsHoldGesture(t *testing.T) {
 func TestHintsHoldIsPreferred(t *testing.T) {
 	const src = `{"schemaVersion":1,"name":"hold","layers":{"base":{
  "rightshoulder":{"tap":{"type":"keys","keys":"T","mode":"tap"},"hold":{"type":"hud","op":"hints"}},
- "south":{"label":"A","press":{"type":"keys","keys":"A"}}
+ "south":{"label":"A","press":{"type":"keys","keys":"A","mode":"hold"}}
 }}}`
 	h := newHsim(t, src)
 	h.press("rightshoulder")
@@ -439,7 +439,7 @@ func TestHintsHoldIsPreferred(t *testing.T) {
 func TestHintsLatch(t *testing.T) {
 	const src = `{"schemaVersion":1,"name":"latch","layers":{"base":{
  "rightshoulder":{"latch":true,"press":{"type":"hud","op":"hints"}},
- "south":{"label":"A","press":{"type":"keys","keys":"A"}}
+ "south":{"label":"A","press":{"type":"keys","keys":"A","mode":"hold"}}
 }}}`
 	h := newHsim(t, src)
 	h.press("rightshoulder")
@@ -474,7 +474,7 @@ func TestHintsTwoHolders(t *testing.T) {
 	const src = `{"schemaVersion":1,"name":"two","layers":{"base":{
  "rightshoulder":{"press":{"type":"hud","op":"hints"}},
  "leftshoulder":{"press":{"type":"hud","op":"hints"}},
- "south":{"label":"A","press":{"type":"keys","keys":"A"}}
+ "south":{"label":"A","press":{"type":"keys","keys":"A","mode":"hold"}}
 }}}`
 	h := newHsim(t, src)
 	h.press("rightshoulder")
@@ -494,7 +494,7 @@ func TestHintsCanceledHolderIsNotAHolder(t *testing.T) {
 	const src = `{"schemaVersion":1,"name":"two","layers":{"base":{
  "rightshoulder":{"press":{"type":"hud","op":"hints"}},
  "leftshoulder":{"press":{"type":"hud","op":"hints"}},
- "south":{"label":"A","press":{"type":"keys","keys":"A"}}
+ "south":{"label":"A","press":{"type":"keys","keys":"A","mode":"hold"}}
 }}}`
 	for _, tc := range []struct {
 		name string
@@ -641,7 +641,7 @@ func FuzzKeyHints(f *testing.F) {
 	f.Add([]byte{1, 0, 7, 255, 7, 255, 9, 0, 1, 0})
 	f.Add([]byte{0, 0, 4, 0, 7, 200, 12, 0, 8, 0, 8, 0, 0, 0})
 	f.Add([]byte{0, 0, 6, 0, 11, 0, 10, 0, 6, 0, 0, 0})
-	const hold = `{"schemaVersion":1,"name":"hold","layers":{"base":{"rightshoulder":{"press":{"type":"hud","op":"hints"}},"leftshoulder":{"tap":{"type":"keys","keys":"T","mode":"tap"},"hold":{"type":"hud","op":"hints"}},"south":{"label":"A","press":{"type":"keys","keys":"A"}},"east":{"press":{"type":"keys","keys":"B"}},"north":{"hold":{"type":"layer","layer":"fn","op":"hold"}},"leftstick":{"press":{"type":"layer","layer":"fn","op":"hold"}},"rightstick":{"press":{"type":"layer","layer":"fn","op":"toggle"}}},"fn":{"south":{"label":"B"}}}}`
+	const hold = `{"schemaVersion":1,"name":"hold","layers":{"base":{"rightshoulder":{"press":{"type":"hud","op":"hints"}},"leftshoulder":{"tap":{"type":"keys","keys":"T","mode":"tap"},"hold":{"type":"hud","op":"hints"}},"south":{"label":"A","press":{"type":"keys","keys":"A","mode":"hold"}},"east":{"press":{"type":"keys","keys":"B","mode":"hold"}},"north":{"hold":{"type":"layer","layer":"fn","op":"hold"}},"leftstick":{"press":{"type":"layer","layer":"fn","op":"hold"}},"rightstick":{"press":{"type":"layer","layer":"fn","op":"toggle"}}},"fn":{"south":{"label":"B"}}}}`
 	prog := compileLayers(f, hold)
 	f.Fuzz(func(t *testing.T, data []byte) {
 		if len(data) > 400 {

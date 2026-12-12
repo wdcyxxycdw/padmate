@@ -378,7 +378,8 @@ The UI offers only fourWay, knob and mouse, and the d-pad has no settings in the
 **Action rules**: `profile.Parse`, `Compile` and `engine.CheckBinding` check the same rules, so the model `Parse` returns always compiles.
 
 - release, tap, doubleTap, tripleTap and quadTap run after the release and have nothing to hold: keys actions can only be tap mode and cannot have repeat, and layer actions cannot be `op:"hold"`. This guarantees no hold is left that nobody ends (invariant 1).
-- A KeySpec array (a key sequence) can only be tap mode and cannot have repeat; press/hold without a mode default to hold, so an array must write `"mode":"tap"`. repeat's `style`: `typematic` uses hold mode, `tap` uses tap mode, and without it, it follows the mode.
+- **Default mode** (`profile.DefaultMode`, the single source in Go; its TS mirror is `app/src/renderer/editor/shortcut-keys.ts`): a keys action that writes no `mode` is tap on release, tap, doubleTap, tripleTap and quadTap. On press and hold it is hold when its one KeySpec is modifiers only (Shift, Ctrl, Alt, Win, sided or combined), exactly Space, or a mouse button (with or without modifiers), or when it has a `repeat`; every other shortcut (A, Ctrl+Z, Ctrl+Space, F keys, wheel notches, media keys, a KeySpec array) is tap: one complete down and up when the gesture fires, nothing more while the button stays down, nothing on release. An explicit `mode` always wins. This is a semantic change, and `schemaVersion` is unchanged: existing files load as before but follow this rule (a press-bound `"]"` that used to repeat while held now taps once). The AntiMicroX importer writes `"mode":"hold"` where it means held.
+- A KeySpec array (a key sequence) can only be tap mode and cannot have repeat; on press/hold it is tap by default, so it needs no `mode`. repeat's `style`: `typematic` uses hold mode, `tap` uses tap mode, and without it, it follows the mode (hold by default, since a repeat makes the default hold).
 - A keys action whose main key is a mouse button cannot have typematic repeat (pressing again while held would be taken by the app for a double click), and saving over IPC (`profilelib.Put`) refuses it too; tap-style repeat is allowed.
 - mouse and HUD actions press no keys and have no `mode` or `repeat`. sequence and text actions hold nothing either and can be used on every gesture; `steps` go through `keys.ValidateSteps`, and text through `keys.ValidateText`. When it fires, the engine calls `Output.Sequence` or `TypeText` once; the engine does no timing, and queuing, waits, the gap between characters and cancellation are all in the Arbiter (§8.2).
 
@@ -389,7 +390,7 @@ The UI offers only fourWay, knob and mouse, and the d-pad has no settings in the
 
 **Multi-taps**: on reaching the maximum count the binding declares, it commits at once; when the window expires, or another control is pressed afterwards, the count so far is committed. The window is `multiTapMs` from the original time of the release.
 
-**Press cycles and press-owner**: every press starts a cycle (even without a binding); cycle numbers are one counter per Engine and are never reused. The owner of output is `decl/<cycle>`, to which the slot adds the slot number and the profile generation. hold mode does `Down` on press and `Up` on release with the chord recorded at the press, without looking up the binding again; tap mode does `Tap` on press and nothing on release.
+**Press cycles and press-owner**: every press starts a cycle (even without a binding); cycle numbers are one counter per Engine and are never reused. The owner of output is `decl/<cycle>`, to which the slot adds the slot number and the profile generation. hold mode (written, or chosen by the default above) does `Down` on press and `Up` on release with the chord recorded at the press, without looking up the binding again; tap mode does `Tap` on press and nothing on release.
 
 **Lifecycle**:
 
@@ -690,7 +691,7 @@ Combinations of gestures and actions (the rules are in §7.7):
 
 | Gesture | Default mode | keys action | layer action |
 |---|---|---|---|
-| press, hold | hold | hold or tap; a KeySpec array only with tap and without repeat | every op |
+| press, hold | by key kind (see the rules in §7.7): hold for modifiers only, Space, a mouse button or a repeat; otherwise tap | hold or tap; a KeySpec array only with tap and without repeat | every op |
 | tap / doubleTap / tripleTap / quadTap, release | tap | tap only, without repeat | anything but `hold` |
 
 `macro`, `sequence` and `text` can be used on every gesture.

@@ -2,6 +2,7 @@ package amgp
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"flag"
 	"os"
@@ -65,6 +66,50 @@ func checkProfile(t *testing.T, out []byte) {
 		t.Fatalf("the profile does not compile: %v", err)
 	}
 	checkTimingBounds(t, out)
+	checkHeldModes(t, out, p)
+}
+
+// checkHeldModes checks that every keys action on a press or hold gesture
+// resolves to the mode the profile format had before the default depended on
+// the chord: the written mode, else tap for a tap repeat and hold for the
+// rest. An imported button holds its keys, as in AntiMicroX.
+func checkHeldModes(t *testing.T, out []byte, p *profile.Profile) {
+	t.Helper()
+	var raw any
+	if err := json.Unmarshal(out, &raw); err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range p.Layers {
+		for _, b := range l.Bindings {
+			for _, a := range []*profile.Action{b.Press, b.Hold} {
+				if a == nil || a.Type != profile.ActionKeys {
+					continue
+				}
+				node := raw
+				for _, part := range strings.Split(strings.TrimPrefix(a.ID, "/"), "/") {
+					m, _ := node.(map[string]any)
+					node = m[part]
+				}
+				m, ok := node.(map[string]any)
+				if !ok {
+					t.Errorf("%s: no such action in the output", a.ID)
+					continue
+				}
+				want := profile.ModeHold
+				if mode, ok := m["mode"].(string); ok {
+					want = profile.ModeHold
+					if mode == "tap" {
+						want = profile.ModeTap
+					}
+				} else if rep, ok := m["repeat"].(map[string]any); ok && rep["style"] == "tap" {
+					want = profile.ModeTap
+				}
+				if a.Mode != want {
+					t.Errorf("%s: mode %v, the old default was %v", a.ID, a.Mode, want)
+				}
+			}
+		}
+	}
 }
 
 func golden(t *testing.T, path, got string) {

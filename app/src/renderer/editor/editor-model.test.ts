@@ -8,7 +8,6 @@ import {
   bindingMaps,
   gestureName,
   hasDepth,
-  holdShortcut,
   isFileOnlyAction,
   isHintsAction,
   isJumpAction,
@@ -21,6 +20,7 @@ import {
   resolveTiming,
   savedForm,
   setBinding,
+  settleShortcut,
   settleTap,
   shortText,
   stableStringify,
@@ -923,9 +923,9 @@ describe("the three mappings of the key drawer (ADR-0013)", () => {
     }
   });
 
-  it("write a shortcut held with the button and without repeat", () => {
+  it("write a shortcut without repeat, and with a mode only when it is not the default", () => {
     expect(
-      holdShortcut({
+      settleShortcut("press", {
         type: "keys",
         keys: "Ctrl+Z",
         mode: "tap",
@@ -933,18 +933,43 @@ describe("the three mappings of the key drawer (ADR-0013)", () => {
       }),
     ).toEqual(shortcut("Ctrl+Z"));
     expect(
-      holdShortcut({
+      settleShortcut("hold", {
         type: "keys",
         keys: "Space",
         repeat: { style: "typematic", rateHz: 20, minRateHz: 3 },
       }),
     ).toEqual(shortcut("Space"));
-    expect(holdShortcut({ type: "keys", keys: "Shift", mode: "hold" })).toEqual(
-      shortcut("Shift"),
-    );
+    // The default of the shortcut is not written, the other mode is.
+    expect(
+      settleShortcut("press", { type: "keys", keys: "Shift", mode: "hold" }),
+    ).toEqual(shortcut("Shift"));
+    expect(
+      settleShortcut("press", { type: "keys", keys: "Shift", mode: "tap" }),
+    ).toEqual({ type: "keys", keys: "Shift", mode: "tap" });
+    expect(
+      settleShortcut("hold", { type: "keys", keys: "Ctrl+Z", mode: "hold" }),
+    ).toEqual({ type: "keys", keys: "Ctrl+Z", mode: "hold" });
+    // A tap or a double tap never has a mode.
+    for (const gesture of ["tap", "doubleTap", "release"] as const)
+      expect(
+        settleShortcut(gesture, { type: "keys", keys: "Ctrl+Z", mode: "hold" }),
+      ).toEqual(shortcut("Ctrl+Z"));
     // Nothing to take out: the same action comes back.
     const plain = shortcut("F13");
-    expect(holdShortcut(plain)).toBe(plain);
+    expect(settleShortcut("press", plain)).toBe(plain);
+    const chosen: ProfileAction = { type: "keys", keys: "F13", mode: "hold" };
+    expect(settleShortcut("press", chosen)).toBe(chosen);
+  });
+
+  it("move a press that holds to a tap without its mode", () => {
+    const moved = settleTap({
+      press: { type: "keys", keys: "F13", mode: "hold" },
+      hold: shortcut("B"),
+    });
+    expect(moved.tap).toEqual(shortcut("F13"));
+    // And a tap that comes back to a press has the default again.
+    const back = settleTap({ tap: { type: "keys", keys: "Shift" } });
+    expect(back.press).toEqual(shortcut("Shift"));
   });
 
   it("leave what is not a single shortcut as it is", () => {
@@ -955,6 +980,6 @@ describe("the three mappings of the key drawer (ADR-0013)", () => {
       { type: "text", text: "hello" },
       { type: "hud", op: "hints" },
     ] as ProfileAction[])
-      expect(holdShortcut(action)).toBe(action);
+      expect(settleShortcut("press", action)).toBe(action);
   });
 });

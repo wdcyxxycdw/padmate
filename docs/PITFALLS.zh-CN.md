@@ -173,6 +173,7 @@
 
 ### 手势与缓冲
 - **松开后才执行的手势不能按住**：`commitMulti` 在 `e.multi[c]` 的副本上执行动作后丢弃副本，`Down` 的组合、连发和按住的层没人结束（不变量 1）。所以 release、tap、多击只能用 tap 模式、不能带 repeat、层动作不能用 hold，由 `profile.Parse` 与 `engine.Compile` 同时检查（`TestParseAndCompileAgree`）；加新手势要么在 `e.ctl[c]` 上执行，要么两处都加规则。`Options.Registry` 的 Level 返回的 binding 不经 Compile，先用 `engine.CheckBinding`。
+- **替用户生成 keys 动作的代码要自己定 `mode`**：没写 `mode` 时跟随 `profile.DefaultMode`（只有修饰键、Space、鼠标键、带 repeat 的为 hold，其余 tap），所以需要按住的摇杆、方向键预设要写 `"mode":"hold"`。TS 镜像 `app/src/renderer/editor/shortcut-keys.ts` 必须与 Go 函数保持一致。
 - **缓冲里的边沿不能被越过**：缓冲不空时，新边沿（含已分发控件的松开）排在末尾按原顺序重放。越过同一控件的边沿会卡键，越过别的控件的会乱序（修饰键先松开丢组合、多击窗口被提前提交）。Pending 控件自己的松开也不能越过：drain 判为 tap 时只执行 tap 动作（`decideTap`），松开留在原位。
 
 ### 模拟量与摇杆

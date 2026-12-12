@@ -55,7 +55,7 @@ func newGestureSlot(t *testing.T, sim *simtest.Sim, profileSource, source string
 
 func TestGesturePriorityClaimDisposalAndMetadata(t *testing.T) {
 	sim := simtest.New(t)
-	s, h := newGestureSlot(t, sim, `{"schemaVersion":0,"name":"priority","layers":{"base":{"south":{"press":{"type":"keys","keys":"A"}}}}}`, `
+	s, h := newGestureSlot(t, sim, `{"schemaVersion":0,"name":"priority","layers":{"base":{"south":{"press":{"type":"keys","keys":"A","mode":"hold"}}}}}`, `
 var seen=[];
 const low=__padmate.global().on("south","press",e=>seen.push("low"),{priority:1,label:"low"});
 const high=__padmate.global().on("south","press",e=>{seen.push("high");e.pass();},{priority:2,label:"high"});
@@ -126,7 +126,7 @@ __padmate.on("west","hold",e=>seen.push("unreachable"),{priority:1,holdMs:60000}
 
 func TestGestureObserversRunAcrossLayersWithoutConsuming(t *testing.T) {
 	sim := simtest.New(t)
-	s, h := newGestureSlot(t, sim, `{"schemaVersion":0,"name":"observe","layers":{"base":{"south":{"tap":{"type":"keys","keys":"A"},"hold":{"type":"keys","keys":"H"}}},"ink":{}}}`, `
+	s, h := newGestureSlot(t, sim, `{"schemaVersion":0,"name":"observe","layers":{"base":{"south":{"tap":{"type":"keys","keys":"A"},"hold":{"type":"keys","keys":"H","mode":"hold"}}},"ink":{}}}`, `
 var seen=[];
 __padmate.observe("south",e=>{seen.push(e.gesture);e.pass();});
 __padmate.layers.enable("ink");`)

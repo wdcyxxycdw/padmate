@@ -76,7 +76,8 @@
       "north": {
         "press": {
           "type": "keys",
-          "keys": "D"
+          "keys": "D",
+          "mode": "hold"
         }
       },
       "leftshoulder": {
@@ -146,7 +147,8 @@
       "misc1": {
         "press": {
           "type": "keys",
-          "keys": "W"
+          "keys": "W",
+          "mode": "hold"
         }
       }
     }

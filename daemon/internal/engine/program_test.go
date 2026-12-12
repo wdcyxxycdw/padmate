@@ -147,14 +147,6 @@ func testParseAndCompileAgree(t *testing.T, onSet bool) {
 		engine.GesturePress, engine.GestureRelease, engine.GestureTap, engine.GestureDoubleTap,
 		engine.GestureTripleTap, engine.GestureQuadTap, engine.GestureHold,
 	}
-	// defaultMode is the mode of a keys action that sets none (ARCHITECTURE
-	// §10.3).
-	defaultMode := func(g engine.Gesture) profile.Mode {
-		if g == engine.GesturePress || g == engine.GestureHold {
-			return profile.ModeHold
-		}
-		return profile.ModeTap
-	}
 	var accepted, rejected int
 	checkOn := func(c control.Control, g engine.Gesture, member string, want *profile.Action) {
 		t.Helper()
@@ -217,7 +209,7 @@ func testParseAndCompileAgree(t *testing.T, onSet bool) {
 					}
 					for _, repeat := range []bool{false, true} {
 						member := `{"type": "keys"`
-						want := &profile.Action{Type: profile.ActionKeys, Mode: defaultMode(g), Keys: keys.MustParse(key)}
+						want := &profile.Action{Type: profile.ActionKeys, Keys: keys.MustParse(key)}
 						if array {
 							member += `, "keys": ["Ctrl+K", "S"]`
 							want.Keys = keys.MustParse("Ctrl+K")
@@ -225,6 +217,9 @@ func testParseAndCompileAgree(t *testing.T, onSet bool) {
 						} else {
 							member += `, "keys": "` + key + `"`
 						}
+						// The default is the rule of profile.DefaultMode; the
+						// engine tests below and the profile tests pin it down.
+						want.Mode = profile.DefaultMode(g, want.Keys, array, repeat)
 						if mode != "" {
 							member += `, "mode": "` + mode + `"`
 							want.Mode = map[string]profile.Mode{"hold": profile.ModeHold, "tap": profile.ModeTap}[mode]

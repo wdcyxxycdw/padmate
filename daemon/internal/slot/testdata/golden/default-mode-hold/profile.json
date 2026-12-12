@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "name": "default-mode-hold",
+  "layers": {
+    "base": {
+      "south": {"press": {"type": "keys", "keys": "Shift"}},
+      "east": {"press": {"type": "keys", "keys": "Space"}},
+      "west": {"press": {"type": "keys", "keys": "MouseLeft"}},
+      "north": {"press": {"type": "keys", "keys": "Ctrl+Shift"}},
+      "rb": {"press": {"type": "keys", "keys": "Ctrl+MouseRight"}}
+    }
+  }
+}

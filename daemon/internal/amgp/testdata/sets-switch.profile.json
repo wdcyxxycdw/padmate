@@ -29,7 +29,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "Z"
+          "keys": "Z",
+          "mode": "hold"
         },
         "release": {
           "type": "layer",
@@ -54,7 +55,8 @@
       "leftshoulder": {
         "press": {
           "type": "keys",
-          "keys": "A"
+          "keys": "A",
+          "mode": "hold"
         }
       }
     },
@@ -69,7 +71,8 @@
       "east": {
         "press": {
           "type": "keys",
-          "keys": "F2"
+          "keys": "F2",
+          "mode": "hold"
         }
       }
     },
@@ -77,7 +80,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F3"
+          "keys": "F3",
+          "mode": "hold"
         }
       },
       "east": {
@@ -92,7 +96,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F4"
+          "keys": "F4",
+          "mode": "hold"
         }
       }
     },
@@ -100,7 +105,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F5"
+          "keys": "F5",
+          "mode": "hold"
         }
       }
     },
@@ -108,7 +114,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F6"
+          "keys": "F6",
+          "mode": "hold"
         }
       }
     },
@@ -116,7 +123,8 @@
       "south": {
         "press": {
           "type": "keys",
-          "keys": "F7"
+          "keys": "F7",
+          "mode": "hold"
         }
       }
     }

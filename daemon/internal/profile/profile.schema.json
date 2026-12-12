@@ -2261,7 +2261,7 @@
           "x-go-field": "Keys"
         },
         "mode": {
-          "description": "\"hold\" keeps the shortcut down; \"tap\" sends complete taps. The gesture chooses the default, or repeat.style=\"tap\" chooses tap when mode is omitted.",
+          "description": "\"hold\" keeps the shortcut down; \"tap\" sends complete taps. When omitted on press or hold: hold for modifiers only, Space alone, a mouse button or a shortcut with repeat; tap for everything else (and for repeat.style=\"tap\"). Other gestures always tap.",
           "enum": [
             "hold",
             "tap"

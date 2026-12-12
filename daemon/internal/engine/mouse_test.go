@@ -971,7 +971,7 @@ func (m *msim) at0() time.Duration { return time.Duration(m.now) }
 // released, also when the layer is gone by then, like the keys a control holds.
 func TestMousePrecisionSurvivesLayerChange(t *testing.T) {
 	src := `{"schemaVersion":1,"name":"t","analog":{"ls":{` + mouseAnalog + `}},"layers":{` +
-		`"base":{"rb":{"press":{"type":"layer","op":"hold","layer":"slow"}},"lb":{"press":{"type":"keys","keys":"Z"}}},` +
+		`"base":{"rb":{"press":{"type":"layer","op":"hold","layer":"slow"}},"lb":{"press":{"type":"keys","keys":"Z","mode":"hold"}}},` +
 		`"slow":{"lb":{"press":{"type":"mouse","op":"precision","factor":0.5}}}}}`
 	p, ds := profile.Parse([]byte(src))
 	if p == nil {

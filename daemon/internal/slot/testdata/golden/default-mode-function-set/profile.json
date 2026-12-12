@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "default-mode-function-set",
+  "layers": {
+    "base": {
+      "south": {"press": {"type": "keys", "keys": "A"}},
+      "east": {"press": {"type": "keys", "keys": "Shift"}}
+    }
+  },
+  "functionSet": {
+    "south": {"press": {"type": "keys", "keys": "Ctrl+Z"}},
+    "east": {"press": {"type": "keys", "keys": "F5"}}
+  }
+}

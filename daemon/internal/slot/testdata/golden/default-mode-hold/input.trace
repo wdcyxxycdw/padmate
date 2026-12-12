@@ -1,0 +1,7 @@
+# Modifiers only, Space alone and mouse buttons (with or without modifiers)
+# are held while the button is down when no mode is written.
++south@0 -south@300
++east@400 -east@700
++west@800 -west@1100
++north@1200 -north@1500
++rb@1600 -rb@1900

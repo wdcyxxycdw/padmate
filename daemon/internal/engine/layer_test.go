@@ -54,7 +54,7 @@ func runLayerScript(t testing.TB, e *engine.Engine, r *recorder, script string) 
 }
 
 func TestLayers(t *testing.T) {
-	const src = `{"schemaVersion":0,"name":"layers","defaultLayer":"base","common":{"leftstick":{"press":{"type":"layer","layers":["base","alt","third"],"op":"cycle"}}},"layers":{"base":{"east":{"press":{"type":"layer","layer":"alt","op":"toggle"}},"south":{"press":{"type":"keys","keys":"A"}},"west":{"latch":true,"press":{"type":"keys","keys":"Shift"}}},"alt":{"south":{"press":{"type":"keys","keys":"B"}},"west":{"block":true}},"third":{"south":{"press":{"type":"keys","keys":"C"}}}}}`
+	const src = `{"schemaVersion":0,"name":"layers","defaultLayer":"base","common":{"leftstick":{"press":{"type":"layer","layers":["base","alt","third"],"op":"cycle"}}},"layers":{"base":{"east":{"press":{"type":"layer","layer":"alt","op":"toggle"}},"south":{"press":{"type":"keys","keys":"A","mode":"hold"}},"west":{"latch":true,"press":{"type":"keys","keys":"Shift"}}},"alt":{"south":{"press":{"type":"keys","keys":"B","mode":"hold"}},"west":{"block":true}},"third":{"south":{"press":{"type":"keys","keys":"C","mode":"hold"}}}}}`
 	for _, tc := range []struct{ name, script, want string }{
 		{"toggle layer", "+east@0 -east@1 +south@2 -south@3 +east@4 -east@5 +south@6 -south@7", "@2 down decl/2 B, @3 up decl/2 B, @6 down decl/4 A, @7 up decl/4 A"},
 		{"cycle common", "+leftstick@0 -leftstick@1 +south@2 -south@3 +leftstick@4 -leftstick@5 +south@6 -south@7 +leftstick@8 -leftstick@9 +south@10 -south@11", "@2 down decl/2 B, @3 up decl/2 B, @6 down decl/4 C, @7 up decl/4 C, @10 down decl/6 A, @11 up decl/6 A"},
@@ -77,7 +77,7 @@ func TestLayers(t *testing.T) {
 }
 
 func TestLayerTapPressOwnerAndCarry(t *testing.T) {
-	prog := compileLayers(t, `{"schemaVersion":0,"name":"tap","layers":{"base":{"leftshoulder":{"tap":{"type":"keys","keys":"F13"},"hold":{"type":"layer","layer":"alt","op":"hold"}},"south":{"press":{"type":"keys","keys":"A"}},"east":{"press":{"type":"layer","layer":"alt","op":"toggle"}}},"alt":{"south":{"press":{"type":"keys","keys":"B"}},"east":{"press":{"type":"keys","keys":"C"}}}}}`)
+	prog := compileLayers(t, `{"schemaVersion":0,"name":"tap","layers":{"base":{"leftshoulder":{"tap":{"type":"keys","keys":"F13"},"hold":{"type":"layer","layer":"alt","op":"hold"}},"south":{"press":{"type":"keys","keys":"A","mode":"hold"}},"east":{"press":{"type":"layer","layer":"alt","op":"toggle"}}},"alt":{"south":{"press":{"type":"keys","keys":"B","mode":"hold"}},"east":{"press":{"type":"keys","keys":"C","mode":"hold"}}}}}`)
 	r := &recorder{}
 	e := engine.New(prog, r, engine.Options{})
 	runLayerScript(t, e, r, "+leftshoulder@0 +south@30 -leftshoulder@40 -south@50")
@@ -93,7 +93,7 @@ func TestLayerTapPressOwnerAndCarry(t *testing.T) {
 }
 
 func TestDefaultLayer(t *testing.T) {
-	prog := compileLayers(t, `{"schemaVersion":0,"name":"default","defaultLayer":"alt","layers":{"base":{"south":{"press":{"type":"keys","keys":"A"}}},"alt":{"south":{"press":{"type":"keys","keys":"B"}}}}}`)
+	prog := compileLayers(t, `{"schemaVersion":0,"name":"default","defaultLayer":"alt","layers":{"base":{"south":{"press":{"type":"keys","keys":"A","mode":"hold"}}},"alt":{"south":{"press":{"type":"keys","keys":"B","mode":"hold"}}}}}`)
 	r := &recorder{}
 	e := engine.New(prog, r, engine.Options{})
 	runLayerScript(t, e, r, "+south@0 -south@1")
@@ -103,7 +103,7 @@ func TestDefaultLayer(t *testing.T) {
 }
 
 func TestLatchAcrossLayer(t *testing.T) {
-	prog := compileLayers(t, `{"schemaVersion":0,"name":"latch-layer","layers":{"base":{"east":{"latch":true,"press":{"type":"keys","keys":"Shift"}},"leftstick":{"press":{"type":"layer","layer":"alt","op":"toggle"}}},"alt":{"east":{"press":{"type":"keys","keys":"B"}}}}}`)
+	prog := compileLayers(t, `{"schemaVersion":0,"name":"latch-layer","layers":{"base":{"east":{"latch":true,"press":{"type":"keys","keys":"Shift"}},"leftstick":{"press":{"type":"layer","layer":"alt","op":"toggle"}}},"alt":{"east":{"press":{"type":"keys","keys":"B","mode":"hold"}}}}}`)
 	r := &recorder{}
 	e := engine.New(prog, r, engine.Options{})
 	runLayerScript(t, e, r, "+east@0 -east@1 +leftstick@2 -leftstick@3 +east@4 -east@5")
@@ -155,7 +155,7 @@ func TestFeedbackCanBeDisabled(t *testing.T) {
 }
 
 func TestCommonCarry(t *testing.T) {
-	prog := compileLayers(t, `{"schemaVersion":0,"name":"common","common":{"north":{"press":{"type":"keys","keys":"C"}}},"layers":{"base":{"south":{"press":{"type":"keys","keys":"A"}}},"alt":{}}}`)
+	prog := compileLayers(t, `{"schemaVersion":0,"name":"common","common":{"north":{"press":{"type":"keys","keys":"C","mode":"hold"}}},"layers":{"base":{"south":{"press":{"type":"keys","keys":"A","mode":"hold"}}},"alt":{}}}`)
 	r := &recorder{}
 	e := engine.New(prog, r, engine.Options{})
 	runLayerScript(t, e, r, "+north@0 -north@1 +south@2 -south@3")
@@ -193,9 +193,9 @@ func TestLayerOwnershipBoundaries(t *testing.T) {
 	 "rightshoulder":{"press":{"type":"layer","layer":"alt","op":"hold"}},
 	 "east":{"press":{"type":"layer","layer":"alt","op":"toggle"}},
 	 "leftstick":{"press":{"type":"layer","layer":"other","op":"switch"}}},
-	 "layers":{"base":{"south":{"press":{"type":"keys","keys":"A"}}},
-	 "alt":{"south":{"press":{"type":"keys","keys":"B"}}},
-	 "other":{"south":{"press":{"type":"keys","keys":"C"}}}}}`
+	 "layers":{"base":{"south":{"press":{"type":"keys","keys":"A","mode":"hold"}}},
+	 "alt":{"south":{"press":{"type":"keys","keys":"B","mode":"hold"}}},
+	 "other":{"south":{"press":{"type":"keys","keys":"C","mode":"hold"}}}}}`
 	for _, tc := range []struct{ name, steps, want string }{
 		{"two holders", "+leftshoulder@0 +rightshoulder@1 -leftshoulder@2 +south@3 -south@4 -rightshoulder@5 +south@6 -south@7", "@3 down decl/3 B, @4 up decl/3 B, @6 down decl/4 A, @7 up decl/4 A"},
 		{"toggle survives hold", "+leftshoulder@0 +east@1 -east@2 -leftshoulder@3 +south@4 -south@5", "@4 down decl/3 B, @5 up decl/3 B"},
@@ -223,7 +223,7 @@ func TestLayerPartialBindingAndBlock(t *testing.T) {
 			alt = `"south":{"block":true}`
 			want = ""
 		}
-		p := compileLayers(t, `{"schemaVersion":0,"name":"partial","common":{"east":{"press":{"type":"layer","layer":"alt","op":"hold"}}},"layers":{"base":{"south":{"press":{"type":"keys","keys":"F13"}}},"alt":{`+alt+`}}}`)
+		p := compileLayers(t, `{"schemaVersion":0,"name":"partial","common":{"east":{"press":{"type":"layer","layer":"alt","op":"hold"}}},"layers":{"base":{"south":{"press":{"type":"keys","keys":"F13","mode":"hold"}}},"alt":{`+alt+`}}}`)
 		r := &recorder{}
 		e := engine.New(p, r, engine.Options{})
 		runDeadlines(t, e, r, "+east@0 +south@1 -south@2 -east@3")
@@ -234,7 +234,7 @@ func TestLayerPartialBindingAndBlock(t *testing.T) {
 }
 
 func TestLayerAndKeyHoldReleaseTogether(t *testing.T) {
-	p := compileLayers(t, `{"schemaVersion":0,"name":"mixed","layers":{"base":{"west":{"press":{"type":"keys","keys":"Shift"},"tap":{"type":"keys","keys":"F13"},"hold":{"type":"layer","layer":"alt","op":"hold"}},"south":{"press":{"type":"keys","keys":"A"}}},"alt":{"south":{"press":{"type":"keys","keys":"B"}}}}}`)
+	p := compileLayers(t, `{"schemaVersion":0,"name":"mixed","layers":{"base":{"west":{"press":{"type":"keys","keys":"Shift"},"tap":{"type":"keys","keys":"F13"},"hold":{"type":"layer","layer":"alt","op":"hold"}},"south":{"press":{"type":"keys","keys":"A","mode":"hold"}}},"alt":{"south":{"press":{"type":"keys","keys":"B","mode":"hold"}}}}}`)
 	r := &recorder{}
 	e := engine.New(p, r, engine.Options{})
 	runDeadlines(t, e, r, "+west@0 wait@300 -west@310 +south@320 -south@330")
