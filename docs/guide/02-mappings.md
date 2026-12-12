@@ -14,7 +14,7 @@ Click “Remove this mapping” to clear it. A key with no mapping sends nothing
 
 Whether the shortcut stays down while you hold the controller key depends on the shortcut: Shift, Ctrl, Alt, Win, Space and mouse buttons stay down for as long as you hold the controller key (this suits the hand tool, Space, which only works while held); every other shortcut, such as Ctrl+Z or B, is sent once per press, and holding the controller key does not repeat it.
 
-Under the shortcut, a choice between “Tap” and “Hold” shows which of the two applies and lets you change it for that key. Here “Hold” only means keeping the shortcut down while you hold the controller key.
+Under the shortcut, a choice between “Once” and “Sync” shows which of the two applies and lets you change it for that key: “Once” sends the shortcut once on press, “Sync” holds it while the button is held. On the controller picture, a shortcut sent in sync is marked “Sync”.
 
 ## What a mapping does
 

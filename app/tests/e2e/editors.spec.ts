@@ -1093,7 +1093,7 @@ const typed = (client: FixtureClient) =>
     .map((event) => String(event.data.chord));
 
 // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured fixture parameter.
-test("a plain shortcut taps once however long the button is held, a modifier is held with the button, and 长按 in the drawer holds a shortcut", async ({}) => {
+test("a plain shortcut taps once however long the button is held, a modifier is held with the button, and 同步 in the drawer holds a shortcut", async ({}) => {
   test.setTimeout(120000);
   const f = await editorFixture();
   let app: ElectronApplication | undefined;
@@ -1113,7 +1113,7 @@ test("a plain shortcut taps once however long the button is held, a modifier is 
     // however long it is held.
     await recordShortcut(app, shortcut, "Ctrl+Y");
     await expect.poll(south).toEqual({ type: "keys", keys: "Ctrl+Y" });
-    await expect(mode.getByRole("radio", { name: "点按" })).toBeChecked();
+    await expect(mode.getByRole("radio", { name: /^单次/ })).toBeChecked();
     live.events.length = 0;
     await live.call("fake.press", { control: "south" });
     await expect.poll(() => typed(live)).toEqual(["LCtrl+Y"]);
@@ -1133,7 +1133,7 @@ test("a plain shortcut taps once however long the button is held, a modifier is 
     // Shift is held while the button is: its release comes with the button's.
     await recordShortcut(app, shortcut, "Shift");
     await expect.poll(south).toEqual({ type: "keys", keys: "Shift" });
-    await expect(mode.getByRole("radio", { name: "长按" })).toBeChecked();
+    await expect(mode.getByRole("radio", { name: /^同步/ })).toBeChecked();
     live.events.length = 0;
     await live.call("fake.press", { control: "south" });
     await expect
@@ -1148,7 +1148,7 @@ test("a plain shortcut taps once however long the button is held, a modifier is 
     // The drawer turns Ctrl+Y into a held shortcut and back.
     await recordShortcut(app, shortcut, "Ctrl+Y");
     await expect.poll(south).toEqual({ type: "keys", keys: "Ctrl+Y" });
-    await mode.getByRole("radio", { name: "长按" }).click();
+    await mode.getByRole("radio", { name: /^同步/ }).click();
     await expect
       .poll(south)
       .toEqual({ type: "keys", keys: "Ctrl+Y", mode: "hold" });
@@ -1162,7 +1162,7 @@ test("a plain shortcut taps once however long the button is held, a modifier is 
     await live.call("fake.release", { control: "south" });
     await expect.poll(() => releases(live).length).toBe(1);
 
-    await mode.getByRole("radio", { name: "点按" }).click();
+    await mode.getByRole("radio", { name: /^单次/ }).click();
     await expect.poll(south).toEqual({ type: "keys", keys: "Ctrl+Y" });
     live.events.length = 0;
     await live.call("fake.press", { control: "south" });

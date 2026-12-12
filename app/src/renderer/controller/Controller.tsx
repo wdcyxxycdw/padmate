@@ -232,7 +232,7 @@ function Segment({
           {segment.text}
         </span>
       )}
-      {segment.hold && <span>{tx(language, "长按", "Hold")}</span>}
+      {segment.hold && <span>{tx(language, "同步", "Sync")}</span>}
     </>
   );
 }
