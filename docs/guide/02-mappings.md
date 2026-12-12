@@ -30,7 +30,7 @@ With a long press or a double tap on a key, “Tap” fires only when you releas
 
 “Advanced” in the key drawer has “Tap duration” and “Tap gap”: how long a tap is held and the gap between two taps. The defaults are 20 ms each, and together they limit one key to at most 25 taps per second. “Profile settings…” has the same two for the whole profile, and when a value is empty the profile's is used.
 
-The “Long-press delay” (default 250 ms) and the “Multi-tap window” (default 220 ms) matter only to the gestures above, so they show up only where they apply: in the key drawer, on a key that has a long press (or a double tap, triple tap or quadruple tap) or sets a value; in “Profile settings…”, when the profile has such a key or sets a value. A value set in the profile file, or for all profiles in config.json, is kept and applies even when it is not shown.
+The “Long-press delay” (default 250 ms) and the “Multi-tap window” (default 220 ms) matter only to the gestures above, so they show up only where they apply: in the key drawer, on a key that has a long press (or a double tap, triple tap or quadruple tap) or sets a value; in “Profile settings…”, under “Key timing”, when the profile has such a key or sets a value. A value set in the profile file, or for all profiles in config.json, is kept and applies even when it is not shown.
 
 On a key with a long press, “Advanced” also has “When another key is pressed before a hold”, which decides what happens if you press another key while padmate is still waiting: “Automatic” (the default), “Prefer hold”, “Balanced” or “Time only”. Automatic treats a lone modifier or a key-set switch as “Prefer hold” and everything else as “Balanced”.
 
