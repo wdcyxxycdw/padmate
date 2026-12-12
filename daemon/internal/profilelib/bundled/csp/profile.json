@@ -25,17 +25,16 @@
         "label": "撤销",
         "press": {
           "type": "keys",
-          "keys": "Ctrl+Z",
-          "mode": "tap"
+          "keys": "LCtrl+Z"
         }
       },
       "east": {
+        "label": "缩放旋转",
         "press": {
           "type": "keys",
-          "keys": "LCtrl+D",
+          "keys": "Ctrl+T",
           "mode": "tap"
-        },
-        "label": "取消选择"
+        }
       },
       "west": {
         "label": "套索",
@@ -49,8 +48,7 @@
         "label": "翻转",
         "press": {
           "type": "keys",
-          "keys": "H",
-          "mode": "tap"
+          "keys": "H"
         }
       },
       "start": {
@@ -85,28 +83,27 @@
         }
       },
       "dpad.down": {
-        "label": "反选",
         "press": {
           "type": "keys",
-          "mode": "tap",
-          "keys": "LCtrl+LShift+I"
-        }
+          "keys": "I",
+          "mode": "hold"
+        },
+        "label": "吸管"
       },
       "dpad.left": {
-        "label": "缩放旋转",
-        "press": {
-          "type": "keys",
-          "keys": "Ctrl+T",
-          "mode": "tap"
-        }
-      },
-      "dpad.right": {
         "label": "自由变形",
         "press": {
           "type": "keys",
           "keys": "Ctrl+Shift+T",
           "mode": "tap"
         }
+      },
+      "dpad.right": {
+        "press": {
+          "type": "keys",
+          "keys": "W"
+        },
+        "label": "魔棒"
       },
       "ls.cw": {
         "label": "放大画布",
@@ -155,11 +152,23 @@
         }
       },
       "back": {
-        "label": "吸管",
+        "label": "shift",
         "press": {
           "type": "keys",
-          "keys": "I",
-          "mode": "hold"
+          "keys": "LShift"
+        }
+      },
+      "lt": {
+        "press": {
+          "type": "keys",
+          "keys": "LAlt"
+        },
+        "label": "LAlt"
+      },
+      "rt": {
+        "press": {
+          "type": "keys",
+          "keys": "LCtrl"
         }
       }
     }
@@ -220,6 +229,36 @@
         "type": "keys",
         "keys": "LCtrl+S"
       }
+    },
+    "dpad.up": {
+      "press": {
+        "type": "keys",
+        "keys": "LAlt+]"
+      },
+      "label": "上一个图层"
+    },
+    "dpad.down": {
+      "press": {
+        "type": "keys",
+        "keys": "LAlt+["
+      },
+      "label": "下一个图层"
+    },
+    "dpad.left": {
+      "label": "反选",
+      "press": {
+        "type": "keys",
+        "mode": "tap",
+        "keys": "LCtrl+LShift+I"
+      }
+    },
+    "dpad.right": {
+      "press": {
+        "type": "keys",
+        "keys": "LCtrl+D",
+        "mode": "tap"
+      },
+      "label": "取消选择"
     }
   }
 }
