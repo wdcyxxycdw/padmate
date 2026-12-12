@@ -12,8 +12,9 @@ import { editorFixture } from "./editor-fixture";
 import { FixtureClient } from "./fixture-client";
 import { cleanup, launch } from "./helpers";
 
-// Dragging one key's chip onto another's swaps the two bindings, saved at once
-// and undone in one step (ADR-0013). No script owns a key in this profile.
+// Dragging one key's chip onto a half of another's swaps the two bindings, in
+// the normal set or the function set, saved at once and undone in one step
+// (ADR-0013). No script owns a key in this profile.
 
 const tap = (keys: string) => ({ type: "keys", keys, mode: "tap" });
 
@@ -59,18 +60,58 @@ async function chordOf(client: FixtureClient, control: string) {
   return seen;
 }
 
-async function profileFile(f: { path: string }, base: unknown) {
+async function profileFile(
+  f: { path: string },
+  base: unknown,
+  functionSet?: unknown,
+) {
   await writeFile(
     join(f.path, "data", "profiles", "paint", "profile.json"),
     JSON.stringify({
       schemaVersion: 1,
       name: "Swap",
       layers: { base },
+      ...(functionSet ? { functionSet } : {}),
     }),
   );
 }
 
-test("dragging South onto East swaps their bindings on disk and in the daemon, touches no other key, and Ctrl+Z takes both back", async () => {
+/** The chords of one press of a control while the function key (Start) is held. */
+async function chordOfWithFunctionKey(client: FixtureClient, control: string) {
+  client.events.length = 0;
+  await client.call("fake.press", { control: "start" });
+  await client.call("fake.press", { control });
+  await expect.poll(() => chords(client).length).toBeGreaterThan(0);
+  const seen = [...new Set(chords(client))];
+  await client.call("fake.release", { control });
+  await client.call("fake.release", { control: "start" });
+  return seen;
+}
+
+/** Drags the chip of one key onto a half of another's, and lets go. */
+async function dragOnto(page: Page, from: Locator, half: Locator) {
+  const start = await center(from);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  // Past the threshold first: the halves are there only once the drag is on.
+  await page.mouse.move(start.x + 10, start.y + 10, { steps: 3 });
+  await expect(half).toBeVisible();
+  await moveTo(page, await center(half));
+  // While dragging: the chip stays where it is, every key is split in two,
+  // and the half under the pointer is the one it is over.
+  await expect(page.locator("[data-drag-source]")).toHaveCount(1);
+  await expect(page.locator("[data-swap-set]").first()).toBeVisible();
+  await expect(half).toHaveAttribute("data-drop-over", /.*/);
+  await page.mouse.up();
+  await expect(page.locator("[data-drag-source]")).toHaveCount(0);
+  await expect(page.locator("[data-drop-over]")).toHaveCount(0);
+}
+
+const fnSouth = { label: "Zoom", press: tap("F22") };
+const fnEast = { label: "Next", press: tap("F21") };
+const fnWest = { label: "Prev", press: tap("F23") };
+
+test("dragging South onto the Normal half of East swaps their bindings on disk and in the daemon, touches no other key, and Ctrl+Z takes both back", async () => {
   test.setTimeout(90000);
   const f = await editorFixture();
   await profileFile(f, { south, east, west });
@@ -85,27 +126,35 @@ test("dragging South onto East swaps their bindings on disk and in the daemon, t
 
     const from = page.locator('button[data-callout="south"]');
     const to = page.locator('button[data-callout="east"]');
+    const half = to.locator('[data-swap-set="normal"]');
     await expect(from).toBeVisible();
     await expect(to).toBeVisible();
     const before = await onDisk(live);
     expect(before.layers.base).toEqual({ south, east, west });
 
     const start = await center(from);
-    const end = await center(to);
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
-    await moveTo(page, end);
-    // While dragging: South follows the pointer, East is the one it is over.
-    await expect(page.locator("[data-dragging]")).toHaveCount(1);
-    await expect(from).toHaveAttribute("data-dragging", /.*/);
-    await expect(to).toHaveAttribute("data-drop-over", /.*/);
+    // Past the threshold first: the halves are there only once the drag is on.
+    await page.mouse.move(start.x + 10, start.y + 10, { steps: 3 });
+    await expect(half).toBeVisible();
+    await moveTo(page, await center(half));
+    // While dragging: South stays where it is and is the source, every key is
+    // split in two, and the Normal half of East is the one it is over.
+    await expect(page.locator("[data-drag-source]")).toHaveCount(1);
+    await expect(
+      from.locator('[data-swap-set="normal"][data-drag-source]'),
+    ).toHaveCount(1);
+    await expect(page.locator("[data-swap-set]").first()).toBeVisible();
+    await expect(half).toHaveAttribute("data-drop-over", /.*/);
     await page.screenshot({
       path: test.info().outputPath("swap-dragging.png"),
     });
     await page.mouse.up();
 
     // Released: the markers go, no drawer opens, and the swap is saved.
-    await expect(page.locator("[data-dragging]")).toHaveCount(0);
+    await expect(page.locator("[data-drag-source]")).toHaveCount(0);
+    await expect(page.locator("[data-swap-set]")).toHaveCount(0);
     await expect(page.locator("[data-drop-over]")).toHaveCount(0);
     await expect(page.getByTestId("mapping-editor")).toBeHidden();
     await expect
@@ -145,7 +194,7 @@ test("dragging South onto East swaps their bindings on disk and in the daemon, t
   }
 });
 
-test("a key let go on a function key, or dragged back to where it was, changes nothing", async () => {
+test("a key let go on a function key, or dragged back to its own half, changes nothing", async () => {
   test.setTimeout(90000);
   const f = await editorFixture();
   await profileFile(f, { south, east, west });
@@ -170,18 +219,23 @@ test("a key let go on a function key, or dragged back to where it was, changes n
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
     await moveTo(page, await center(tag));
-    await expect(page.locator("[data-dragging]")).toHaveCount(1);
+    await expect(page.locator("[data-drag-source]")).toHaveCount(1);
     await expect(page.locator("[data-drop-over]")).toHaveCount(0);
     await page.mouse.up();
-    await expect(page.locator("[data-dragging]")).toHaveCount(0);
+    await expect(page.locator("[data-drag-source]")).toHaveCount(0);
 
     // Out into the open and back onto itself.
     await page.mouse.move(start.x, start.y);
     await page.mouse.down();
     await moveTo(page, { x: start.x + 40, y: start.y + 40 });
-    await moveTo(page, start);
+    // The middle of the chip is where its halves meet: aim at its own half.
+    await moveTo(page, await center(from.locator('[data-swap-set="normal"]')));
+    await expect(
+      from.locator('[data-swap-set="normal"][data-drag-source]'),
+    ).toHaveCount(1);
+    // Over its own half: nothing to do.
     await page.mouse.up();
-    await expect(page.locator("[data-dragging]")).toHaveCount(0);
+    await expect(page.locator("[data-drag-source]")).toHaveCount(0);
     // A drag is not a click: no drawer.
     await expect(page.getByTestId("mapping-editor")).toBeHidden();
 
@@ -191,6 +245,107 @@ test("a key let go on a function key, or dragged back to where it was, changes n
     });
     expect(after.revision).toBe(revision);
     expect(JSON.parse(after.text).layers.base).toEqual({ south, east, west });
+  } finally {
+    client?.close();
+    await cleanup(f, app);
+  }
+});
+
+test("dragging South onto the Function key half of East swaps South's normal binding with East's function binding, and Ctrl+Z takes both back", async () => {
+  test.setTimeout(90000);
+  const f = await editorFixture();
+  await profileFile(f, { south, east, west }, { south: fnSouth, east: fnEast });
+  let app: ElectronApplication | undefined;
+  let client: FixtureClient | undefined;
+  try {
+    const opened = await launch(f);
+    app = opened.app;
+    const page = opened.page;
+    const live = await FixtureClient.connect(f);
+    client = live;
+
+    const from = page.locator('button[data-callout="south"]');
+    const half = page.locator(
+      'button[data-callout="east"] [data-swap-set="function"]',
+    );
+    await expect(from).toBeVisible();
+    const before = await onDisk(live);
+    expect(before.layers.base).toEqual({ south, east, west });
+    expect(before.functionSet).toEqual({ south: fnSouth, east: fnEast });
+
+    await dragOnto(page, from, half);
+    await expect(page.getByTestId("mapping-editor")).toBeHidden();
+    await expect
+      .poll(async () => (await onDisk(live)).layers.base.south)
+      .toEqual(fnEast);
+    const swapped = await onDisk(live);
+    expect(swapped.functionSet.east).toEqual(south);
+    // Nothing else moved.
+    expect(swapped.layers.base.east).toEqual(east);
+    expect(swapped.layers.base.west).toEqual(west);
+    expect(swapped.functionSet.south).toEqual(fnSouth);
+
+    // The daemon uses them at once: South types what East's function binding
+    // did, and East with Start held types what South did.
+    expect(await chordOf(live, "south")).toEqual(["F21"]);
+    expect(await chordOfWithFunctionKey(live, "east")).toEqual(["F18"]);
+
+    // One Ctrl+Z restores both sets.
+    await from.focus();
+    await page.keyboard.press("Control+Z");
+    await expect
+      .poll(async () => (await onDisk(live)).layers.base.south)
+      .toEqual(south);
+    const undone = await onDisk(live);
+    expect(undone.functionSet).toEqual({ south: fnSouth, east: fnEast });
+    expect(undone.layers.base).toEqual({ south, east, west });
+    await expect(page.getByTestId("mapping-editor")).toBeHidden();
+  } finally {
+    client?.close();
+    await cleanup(f, app);
+  }
+});
+
+test("dragging South onto its own Function key half swaps the two sets of South, and Ctrl+Z takes it back", async () => {
+  test.setTimeout(90000);
+  const f = await editorFixture();
+  await profileFile(f, { south, east, west }, { south: fnSouth, west: fnWest });
+  let app: ElectronApplication | undefined;
+  let client: FixtureClient | undefined;
+  try {
+    const opened = await launch(f);
+    app = opened.app;
+    const page = opened.page;
+    const live = await FixtureClient.connect(f);
+    client = live;
+
+    const from = page.locator('button[data-callout="south"]');
+    const half = from.locator('[data-swap-set="function"]');
+    await expect(from).toBeVisible();
+
+    await dragOnto(page, from, half);
+    await expect(page.getByTestId("mapping-editor")).toBeHidden();
+    await expect
+      .poll(async () => (await onDisk(live)).layers.base.south)
+      .toEqual(fnSouth);
+    const swapped = await onDisk(live);
+    expect(swapped.functionSet.south).toEqual(south);
+    expect(swapped.functionSet.west).toEqual(fnWest);
+    expect(swapped.layers.base.east).toEqual(east);
+    expect(swapped.layers.base.west).toEqual(west);
+
+    expect(await chordOf(live, "south")).toEqual(["F22"]);
+    expect(await chordOfWithFunctionKey(live, "south")).toEqual(["F18"]);
+
+    await from.focus();
+    await page.keyboard.press("Control+Z");
+    await expect
+      .poll(async () => (await onDisk(live)).layers.base.south)
+      .toEqual(south);
+    const undone = await onDisk(live);
+    expect(undone.functionSet).toEqual({ south: fnSouth, west: fnWest });
+    expect(undone.layers.base).toEqual({ south, east, west });
+    await expect(page.getByTestId("mapping-editor")).toBeHidden();
   } finally {
     client?.close();
     await cleanup(f, app);

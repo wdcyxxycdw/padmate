@@ -63,13 +63,15 @@ The “Key actions” menu next to the title has these items:
 
 ## Swapping two keys
 
-Drag the tag of one key onto the tag of another and let go: the two keys swap their settings. Mappings, the shown text, haptic and timing all go with them. If one of the keys has no settings yet, the other key's settings move over and the original key becomes “Not set”. If neither has settings, nothing happens.
+Drag the tag of one key onto another key and let go: the two keys swap their settings. Mappings, the shown text, haptic and timing all go with them. If the key you drop on has no settings yet, the settings move over and the original key becomes “Not set”. If neither has settings, nothing happens.
 
-- Press a tag and move it a short way to start a drag; a plain click still opens the key drawer. While you drag, the tags you can drop on light up, and the one under the pointer stands out more. Let go anywhere else, or press Esc, to cancel.
-- Under “Normal” the swap is of the normal settings; under “Hold function key” it is of the set used while you hold the function key. A key shown in gray takes its settings from “Normal” and does not swap with them: drag a gray key onto another key and the other key's setting in this set moves to the gray one.
+- Press a tag and move it a short way to start a drag; a plain click still opens the key drawer. While you drag, every key you can drop on is split into two halves: the left one shows its settings under “Normal”, the right one its settings under “Hold function key”. “Not set” means there are none. Let go on the half you want; the half under the pointer stands out. Let go anywhere else, or press Esc, to cancel.
+- What you drag is the setting of the key in the view you are in. Let go on the same set of another key to swap within that set; let go on the other set of another key to swap across, so a normal setting can become a function-key setting. Let go on the other half of the same key to swap its two sets with each other. Let go on the half you started from and nothing changes.
+- Under “Hold function key” a key shown in gray has no settings of its own in this set: its right half shows “Not set”, and dragging it onto another key moves that key's setting here.
+- A controller without a function key is not split; the whole tag is the place to drop.
 - A trigger swaps only its settings as a button; its response curve, trigger point and the like stay. A stick press can be swapped, a stick's “Move” cannot.
-- The function key, the Xbox button and keys marked “Handled by a script” can be neither dragged nor dropped on. When the profile has handwritten content that the UI cannot edit, the whole page cannot be dragged.
-- A swap is one step: press Ctrl+Z and both keys are restored together.
+- The function key, the Xbox button and keys marked “Handled by a script” can be neither dragged nor dropped on; this is judged for each set on its own. When the profile has handwritten content that the UI cannot edit, the whole page cannot be dragged.
+- A swap is one step: press Ctrl+Z and everything it changed is restored together.
 
 There is no keyboard way to swap; with the keyboard, open the key drawers and change them one by one.
 

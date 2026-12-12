@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Profile } from "../../shared/generated/schema";
-import { bindingAt, swapView } from "./editor-model";
-import { swapBindings, swapKey } from "./swap";
+import { bindingAt } from "./editor-model";
+import { type SwapEnd, swapAcross, swapKey } from "./swap";
 
 const keys = (text: string) => ({ type: "keys" as const, keys: text });
 
@@ -50,7 +50,17 @@ describe("swapKey", () => {
   });
 });
 
-describe("swapBindings", () => {
+const N = (key: string): SwapEnd => ({ key, set: "normal" });
+const F = (key: string): SwapEnd => ({ key, set: "function" });
+const swapBindings = (profile: Profile, a: string, b: string) =>
+  swapAcross(profile, N(a), N(b));
+
+const withSet = (
+  layer: Record<string, unknown>,
+  functionSet: Record<string, unknown>,
+): Profile => ({ ...base(layer), functionSet }) as unknown as Profile;
+
+describe("swapAcross", () => {
   const both = base({
     east: { press: keys("Space") },
     south: { label: "Undo", tap: keys("Ctrl+Z"), haptic: { type: "tick" } },
@@ -90,12 +100,19 @@ describe("swapBindings", () => {
     expect("east" in back.layers.base).toBe(false);
   });
 
-  it("returns the profile itself when both keys are empty or the same", () => {
+  it("returns the profile itself when both places are empty or the same", () => {
     expect(swapBindings(both, "west", "dpad.up")).toBe(both);
     expect(swapBindings(both, "south", "south")).toBe(both);
     // An empty binding counts as none.
     const hollow = base({ west: {} });
     expect(swapBindings(hollow, "west", "dpad.up")).toBe(hollow);
+    const set = withSet(
+      { south: { tap: keys("S") } },
+      { east: { tap: keys("E") } },
+    );
+    expect(swapAcross(set, F("east"), F("east"))).toBe(set);
+    expect(swapAcross(set, F("west"), F("north"))).toBe(set);
+    expect(swapAcross(set, N("west"), F("north"))).toBe(set);
   });
 
   it("matches aliases written in the file and writes the canonical name in place", () => {
@@ -156,28 +173,112 @@ describe("swapBindings", () => {
     // lt has depth: south's binding keeps it there; south does not.
     expect(moved("lt")).toEqual(repeat);
     expect(moved("south")).toEqual({ delayMs: 300, rateHz: 10 });
-  });
-
-  it("does not touch the function set of the base view", () => {
-    const profile = {
-      ...base({ south: { tap: keys("S") }, east: { tap: keys("E") } }),
-      functionSet: { south: { tap: keys("F") } },
-    } as unknown as Profile;
-    const next = swapBindings(profile, "south", "east");
-    expect(next.functionSet).toEqual(profile.functionSet);
-  });
-
-  it("swaps the function set through swapView, and leaves the base alone", () => {
-    const profile = {
-      ...base({ south: { tap: keys("S") }, east: { tap: keys("E") } }),
-      functionSet: { south: { tap: keys("F") } },
-    } as unknown as Profile;
-    const next = swapView(
-      swapBindings(swapView(profile, "function"), "south", "east"),
-      "function",
+    // The same across the sets.
+    const across = withSet(
+      { south: { press: { type: "keys", keys: "S", mode: "hold", repeat } } },
+      {},
     );
-    expect(next.layers.base).toEqual(profile.layers.base);
-    // east had nothing in the set: south's binding moved there.
-    expect(next.functionSet).toEqual({ east: { tap: keys("F") } });
+    const into = swapAcross(across, N("south"), F("lt"));
+    expect(
+      (
+        bindingAt(into, "function:set", "lt").press as unknown as {
+          repeat: object;
+        }
+      ).repeat,
+    ).toEqual(repeat);
+  });
+
+  describe("across the two sets", () => {
+    const profile = withSet(
+      {
+        south: { label: "Undo", tap: keys("Ctrl+Z") },
+        east: { tap: keys("E") },
+        north: { tap: keys("N") },
+      },
+      { south: { tap: keys("F1") }, west: { tap: keys("F2") } },
+    );
+    const set = (p: Profile) => p.functionSet as Record<string, unknown>;
+
+    it.each([
+      ["normal", N, 0],
+      ["function", F, 1],
+    ])("swaps two keys of the %s set only", (_name, end, which) => {
+      const next = swapAcross(
+        profile,
+        end("south"),
+        end(which ? "west" : "east"),
+      );
+      const layer = which ? set(next) : next.layers.base;
+      const was = which ? set(profile) : profile.layers.base;
+      const other = which ? "west" : "east";
+      expect(layer.south).toEqual(was[other]);
+      expect(layer[other]).toEqual(was.south);
+      // The other set is the same object content.
+      if (which) expect(next.layers.base).toEqual(profile.layers.base);
+      else expect(set(next)).toEqual(set(profile));
+    });
+
+    it("swaps keys across the sets", () => {
+      const next = swapAcross(profile, N("south"), F("west"));
+      expect(next.layers.base.south).toEqual({ tap: keys("F2") });
+      expect(set(next).west).toEqual({ label: "Undo", tap: keys("Ctrl+Z") });
+      expect(set(next).south).toEqual({ tap: keys("F1") });
+      expect(next.layers.base.east).toEqual({ tap: keys("E") });
+      expect(next.layers.base.north).toEqual({ tap: keys("N") });
+    });
+
+    it("swaps the two sets of one key", () => {
+      const next = swapAcross(profile, N("south"), F("south"));
+      expect(next.layers.base.south).toEqual({ tap: keys("F1") });
+      expect(set(next).south).toEqual({ label: "Undo", tap: keys("Ctrl+Z") });
+      expect(Object.keys(next.layers.base)).toEqual(["south", "east", "north"]);
+      expect(Object.keys(set(next))).toEqual(["south", "west"]);
+    });
+
+    it("moves a binding into an empty place, in both directions", () => {
+      const toSet = swapAcross(profile, N("east"), F("dpad.up"));
+      expect("east" in toSet.layers.base).toBe(false);
+      expect(set(toSet)["dpad.up"]).toEqual({ tap: keys("E") });
+      const toBase = swapAcross(profile, F("west"), N("dpad.up"));
+      expect("west" in set(toBase)).toBe(false);
+      expect(toBase.layers.base["dpad.up"]).toEqual({ tap: keys("F2") });
+      // Either way, and it undoes.
+      expect(swapAcross(toBase, N("dpad.up"), F("west"))).toEqual(profile);
+    });
+
+    it("drops the function set once it is emptied, and creates it when needed", () => {
+      const lone = withSet(
+        { south: { tap: keys("S") } },
+        { east: { tap: keys("E") } },
+      );
+      const emptied = swapAcross(lone, F("east"), N("west"));
+      expect("functionSet" in emptied).toBe(false);
+      expect(emptied.layers.base.west).toEqual({ tap: keys("E") });
+      const plain = base({ south: { tap: keys("S") } });
+      const made = swapAcross(plain, N("south"), F("east"));
+      expect(made.functionSet).toEqual({ east: { tap: keys("S") } });
+      expect("south" in made.layers.base).toBe(false);
+    });
+
+    it("reads a function set of the old format", () => {
+      const old = {
+        ...base({ south: { tap: keys("S") } }),
+        functionKeys: { start: { east: { tap: keys("OLD") } } },
+      } as unknown as Profile;
+      const next = swapAcross(old, N("south"), F("east"));
+      expect("functionKeys" in next).toBe(false);
+      expect(next.layers.base.south).toEqual({ tap: keys("OLD") });
+      expect(next.functionSet).toEqual({ east: { tap: keys("S") } });
+    });
+
+    it("names a trigger and a stick click by their keys", () => {
+      const p = withSet(
+        { lt: { tap: keys("Q") } },
+        { leftstick: { tap: keys("L3") } },
+      );
+      const next = swapAcross(p, N("lt"), F("leftstick"));
+      expect(next.layers.base.lt).toEqual({ tap: keys("L3") });
+      expect(set(next).leftstick).toEqual({ tap: keys("Q") });
+    });
   });
 });

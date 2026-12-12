@@ -7,11 +7,13 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import type { DeviceInfo } from "../../shared/api";
 import {
   defaultFunctionKey,
   type FunctionKey,
   isFunctionKey,
+  type KeyView,
 } from "../editor/editor-model";
 import type { Translate } from "../i18n";
 import type { Language, PadInput } from "../state/store";
@@ -62,11 +64,24 @@ interface ControllerProps {
   chips?: Record<string, ChipInfo>;
   /**
    * Whether a chip can be dragged onto another and be a drop target (the swap
-   * of two keys). Both this and onSwapControls turn dragging on.
+   * of two keys). Without a set it asks about the dragged chip, in the set on
+   * show; with one, about the chip as a drop target in that set. Both this and
+   * onSwapControls turn dragging on.
    */
-  canSwap?: (control: string) => boolean;
-  /** A chip was dropped on another: swap what the two keys do. */
-  onSwapControls?: (from: string, to: string) => void;
+  canSwap?: (control: string, set?: KeyView) => boolean;
+  /**
+   * A chip was dropped on another: swap what the dragged control does in the
+   * set on show with what the target does in the set given.
+   */
+  onSwapControls?: (from: string, to: string, set: KeyView) => void;
+  /**
+   * What each control that takes part in a swap does in each of the two sets.
+   * While dragging, its chip shows both as halves. Left out for a controller
+   * with no function key: the chips are not split then.
+   */
+  swapSets?: Record<string, SwapSets>;
+  /** The set on show, where a drag comes from; the usual one by default. */
+  view?: KeyView;
   /** Show the bottom hint (only while no drawer or editor notice is open). */
   hint?: boolean;
   /** The function key (ADR-0012), whose chip is only a tag; Menu by default. */
@@ -77,6 +92,11 @@ interface ControllerProps {
    * its own (createSceneWithOwnStage).
    */
   createScene?: typeof createControllerScene;
+}
+
+interface SwapSets {
+  normal: ChipInfo;
+  function: ChipInfo;
 }
 
 /** Printed face colors, matched by the label the controller reports. */
@@ -304,6 +324,53 @@ function ChipBody({
   );
 }
 
+/**
+ * What a chip shows while a key is dragged: its two sets side by side, the
+ * usual one on the left and the function set on the right, over the chip
+ * itself (which keeps its size, so nothing moves). Each half is a drop place.
+ */
+function Halves({
+  control,
+  sets,
+  language,
+  swap,
+}: {
+  control: string;
+  sets: SwapSets;
+  language: Language;
+  swap: ChipSwap;
+}) {
+  return (
+    <span className="stage-split" aria-hidden="true">
+      {(["normal", "function"] as const).map((set) => {
+        const chip = sets[set];
+        const mark =
+          set === "normal"
+            ? tx(language, "平时", "Normal")
+            : tx(language, "功能键", "Function key");
+        return (
+          <span
+            key={set}
+            className="stage-half"
+            data-state={chip.state}
+            title={`${mark} · ${chip.title}`}
+            {...swap.half(control, set)}
+          >
+            <span className="stage-half-mark">{mark}</span>
+            <span className="stage-half-title">
+              {chip.titleKeys ? (
+                <Segment segment={chip.titleKeys} language={language} />
+              ) : (
+                chip.title
+              )}
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 function Chip({
   callout,
   chip,
@@ -313,6 +380,7 @@ function Chip({
   selected,
   language,
   swap,
+  sets,
   onSelect,
   onMenu,
 }: {
@@ -324,6 +392,8 @@ function Chip({
   selected: boolean;
   language: Language;
   swap: ChipSwap;
+  /** Both sets of the control while it is split by a drag. */
+  sets?: SwapSets;
   onSelect?: (control: string) => void;
   onMenu?: (control: string) => void;
 }) {
@@ -366,14 +436,13 @@ function Chip({
         </span>
       </div>
     );
-  const { style: dragStyle, ...dragProps } = swap.props(callout.control);
   return (
     <button
       type="button"
       className="stage-chip"
       {...position}
-      {...dragProps}
-      style={{ ...position.style, ...dragStyle }}
+      {...swap.props(callout.control)}
+      data-split={sets ? true : undefined}
       data-missing={chip.missing || undefined}
       data-inherited={chip.inherited || undefined}
       aria-label={name}
@@ -402,6 +471,14 @@ function Chip({
         language={language}
         percent={trigger ? strength : undefined}
       />
+      {sets && (
+        <Halves
+          control={callout.control}
+          sets={sets}
+          language={language}
+          swap={swap}
+        />
+      )}
     </button>
   );
 }
@@ -422,6 +499,7 @@ function StickChip({
   selectedControl,
   language,
   swap,
+  sets,
   onSelect,
   onMenu,
 }: {
@@ -434,6 +512,8 @@ function StickChip({
   selectedControl?: string;
   language: Language;
   swap: ChipSwap;
+  /** Both sets of the press cell while it is split by a drag. */
+  sets?: SwapSets;
   onSelect?: (control: string) => void;
   onMenu?: (control: string) => void;
 }) {
@@ -503,6 +583,7 @@ function StickChip({
             aria-pressed={selectedControl === cell.control}
             title={notes.length ? `${name}\n${notes.join(" · ")}` : name}
             {...dragProps}
+            data-split={cell.part === "press" && sets ? true : undefined}
             onClick={() => {
               if (!swap.eatClick()) onSelect?.(cell.control);
             }}
@@ -523,6 +604,14 @@ function StickChip({
               chip={cell.chip}
               language={language}
             />
+            {cell.part === "press" && sets && (
+              <Halves
+                control={cell.control}
+                sets={sets}
+                language={language}
+                swap={swap}
+              />
+            )}
           </button>
         );
       })}
@@ -543,11 +632,22 @@ export function Controller({
   functionKey = defaultFunctionKey,
   canSwap,
   onSwapControls,
+  swapSets,
+  view = "normal",
   createScene,
 }: ControllerProps) {
   const stageHost = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLFieldSetElement>(null);
-  const swap = useChipSwap(root, canSwap, onSwapControls);
+  const swap = useChipSwap(root, canSwap, onSwapControls, view, !!swapSets);
+  // Only while a key is dragged do the chips show both sets.
+  const splitOf = (control: string) =>
+    swap.swapping ? swapSets?.[control] : undefined;
+  // The ghost shows what is dragged: the binding in the set on show, not the
+  // usual one a greyed chip of the function set stands for.
+  const ghost = swap.ghost && {
+    ...swap.ghost,
+    chip: swapSets?.[swap.ghost.from]?.[view] ?? chips?.[swap.ghost.from],
+  };
   const callouts = useRef<SVGSVGElement>(null);
   const scene = useRef<ReturnType<typeof createControllerScene> | undefined>(
     undefined,
@@ -734,6 +834,7 @@ export function Controller({
                   selectedControl={selectedControl}
                   language={language}
                   swap={swap}
+                  sets={splitOf(stickPress(callout.control))}
                   onSelect={onSelectControl}
                   onMenu={onMenuControl}
                 />
@@ -757,6 +858,7 @@ export function Controller({
                 selected={selectedControl === callout.control}
                 language={language}
                 swap={swap}
+                sets={splitOf(callout.control)}
                 onSelect={onSelectControl}
                 onMenu={onMenuControl}
               />
@@ -765,6 +867,22 @@ export function Controller({
         </div>
         {hint && <p className="controller-hint">{instructions}</p>}
       </div>
+      {ghost &&
+        createPortal(
+          // In the body: a fixed box inside the picture is placed against it.
+          <div
+            className="stage-swap-ghost"
+            style={{ left: ghost.x + 14, top: ghost.y + 14 }}
+            aria-hidden="true"
+          >
+            {ghost.chip?.titleKeys ? (
+              <Segment segment={ghost.chip.titleKeys} language={language} />
+            ) : (
+              (ghost.chip?.title ?? ghost.from)
+            )}
+          </div>,
+          document.body,
+        )}
       {renderer === "unavailable" && (
         <p className="controller-unavailable">{unavailable}</p>
       )}

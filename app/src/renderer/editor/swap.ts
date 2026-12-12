@@ -2,12 +2,16 @@
 // (ADR-0013). The model of it: which chips take part, and the swap itself.
 import type { Profile, ProfileBinding } from "../../shared/generated/schema";
 import {
+  BASE_LAYER,
   bindingAt,
   canonicalControl,
   type FunctionKey,
+  functionSetId,
   hasDepth,
   isIgnoredControl,
+  type KeyView,
   setBinding,
+  withNewFunctionSet,
   withoutMinRate,
 } from "./editor-model";
 
@@ -32,25 +36,47 @@ export function swapKey(
 
 const isEmpty = (binding: ProfileBinding) => Object.keys(binding).length === 0;
 
+/** A key in one of the two sets of a profile: the usual one or the function set. */
+export interface SwapEnd {
+  key: string;
+  set: KeyView;
+}
+
 /**
- * profile with the whole bindings of keys a and b (swapKey results) swapped in
- * its base layer: every gesture, label, haptic, timing and policy. A key with
- * nothing hands its place over: the other binding moves and its old place is
- * emptied. The profile itself when there is nothing to swap. Use swapView to
- * swap in the function set.
+ * profile with the whole bindings at two places swapped: every gesture, label,
+ * haptic, timing and policy. A place is a key (a swapKey result) in one of the
+ * two sets, "normal" (the base layer) or "function" (the function set), so the
+ * keys may be in different sets, and one key may swap its two sets. A place
+ * with nothing hands its place over: the other binding moves and its old place
+ * is emptied. The profile itself when there is nothing to swap. Works on the
+ * whole profile, not on a swapView of it.
  */
-export function swapBindings(profile: Profile, a: string, b: string): Profile {
-  if (canonicalControl(a) === canonicalControl(b)) return profile;
-  const first = bindingAt(profile, "base", a);
-  const second = bindingAt(profile, "base", b);
+export function swapAcross(
+  profile: Profile,
+  from: SwapEnd,
+  to: SwapEnd,
+): Profile {
+  if (
+    from.set === to.set &&
+    canonicalControl(from.key) === canonicalControl(to.key)
+  )
+    return profile;
+  const current =
+    from.set === "function" || to.set === "function"
+      ? withNewFunctionSet(profile)
+      : profile;
+  const layer = (set: KeyView) =>
+    set === "function" ? functionSetId : BASE_LAYER;
+  const first = bindingAt(current, layer(from.set), from.key);
+  const second = bindingAt(current, layer(to.set), to.key);
   if (isEmpty(first) && isEmpty(second)) return profile;
   // The daemon refuses minRateHz on a key without depth.
-  const moved = (binding: ProfileBinding, to: string) =>
-    hasDepth(to) ? binding : withoutMinRate(binding);
+  const moved = (binding: ProfileBinding, key: string) =>
+    hasDepth(key) ? binding : withoutMinRate(binding);
   return setBinding(
-    setBinding(profile, "base", a, moved(second, a)),
-    "base",
-    b,
-    moved(first, b),
+    setBinding(current, layer(from.set), from.key, moved(second, from.key)),
+    layer(to.set),
+    to.key,
+    moved(first, to.key),
   );
 }

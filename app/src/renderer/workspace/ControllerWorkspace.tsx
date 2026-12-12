@@ -11,7 +11,11 @@ import {
   inheritedChips,
   rawKeyName,
 } from "../controller/controller-chips";
-import { controllerLabels, familyName } from "../controller/controller-model";
+import {
+  controllerLabels,
+  familyName,
+  padHasFunctionKey,
+} from "../controller/controller-model";
 import { KeyDrawer } from "../drawer/KeyDrawer";
 import {
   canonicalControl,
@@ -27,7 +31,7 @@ import {
 import type { EditorStore } from "../editor/editor-store";
 import { withInherited, writeBack } from "../editor/inheritance";
 import { effectiveView, viewRegistrations } from "../editor/key-view";
-import { swapBindings, swapKey } from "../editor/swap";
+import { swapAcross, swapKey } from "../editor/swap";
 import { useUndoShortcuts } from "../editor/undo-shortcuts";
 import type { Translate } from "../i18n";
 import { calibrationStick } from "../pages/settings/calibration-model";
@@ -278,10 +282,6 @@ export function ControllerWorkspace({
     info,
     functionKey,
   );
-  const registrations = useMemo(
-    () => viewRegistrations(allRegistrations, view),
-    [allRegistrations, view],
-  );
   const actions = useStore(
     editor,
     (value) => value.description?.metadata.actions,
@@ -345,7 +345,10 @@ export function ControllerWorkspace({
     () => (shown ? withInherited(shown, parent) : null),
     [shown, parent],
   );
-  const chips = useMemo(() => {
+  // What each key shows in each of the two sets, as the drawer would show it:
+  // a key that is dragged is in one of them, and the drop lands in one.
+  const hasFunctionKey = padHasFunctionKey(functionKey, type);
+  const setChips = useMemo(() => {
     const make = (profile: Profile | null, scripts: typeof allRegistrations) =>
       controllerChips({
         profile,
@@ -360,22 +363,22 @@ export function ControllerWorkspace({
         scriptEntry: shown?.script?.entry ?? scriptEntry,
         functionKey,
       });
-    if (view === "normal") return make(effective, allRegistrations);
-    // In the function set, a control the set leaves out does what it does
-    // otherwise: its usual chip, greyed and noted.
-    return inheritedChips({
-      own: make(effective && swapView(effective, view), registrations),
+    return {
       normal: make(effective, allRegistrations),
-      language,
-    });
+      function: hasFunctionKey
+        ? make(
+            effective && swapView(effective, "function"),
+            viewRegistrations(allRegistrations, "function"),
+          )
+        : undefined,
+    };
   }, [
     missing,
     shown,
     effective,
-    view,
+    hasFunctionKey,
     labels,
     allRegistrations,
-    registrations,
     labelDisplay,
     language,
     actions,
@@ -383,36 +386,62 @@ export function ControllerWorkspace({
     scriptEntry,
     functionKey,
   ]);
+  const chips = useMemo(() => {
+    if (view === "normal" || !setChips.function) return setChips.normal;
+    // In the function set, a control the set leaves out does what it does
+    // otherwise: its usual chip, greyed and noted.
+    return inheritedChips({
+      own: setChips.function,
+      normal: setChips.normal,
+      language,
+    });
+  }, [setChips, view, language]);
+  // What the chips of the keys that take part show while one is dragged. Only
+  // with a function key: without one there is a single set, and no halves.
+  const swapSets = useMemo(() => {
+    const functionChips = setChips.function;
+    if (!hasFunctionKey || !functionChips) return undefined;
+    return Object.fromEntries(
+      Object.entries(setChips.normal)
+        .filter(
+          ([control, chip]) =>
+            swapKey(control, functionKey) !== null &&
+            functionChips[control] &&
+            chip,
+        )
+        .map(([control, chip]) => [
+          control,
+          { normal: chip, function: functionChips[control] },
+        ]),
+    );
+  }, [setChips, hasFunctionKey, functionKey]);
   const select = (control: string | undefined) => {
     if (control === undefined || !isIgnoredControl(control, functionKey))
       onSelect(control);
   };
-  // Dragging a chip onto another swaps the two keys of the set on show; not
-  // while the page cannot edit, and not for a key a script has taken over.
+  // Dragging a chip onto another swaps what the two keys do, in the sets on
+  // show and under the drop; not while the page cannot edit, and not for a key
+  // a script has taken over in that set.
   const editable = useStore(
     editor,
     (value) => !!value.draft && !value.busy && !value.readOnly,
   );
-  const canSwap = (control: string) => {
+  const canSwap = (control: string, set: KeyView = view) => {
     if (!editable || swapKey(control, functionKey) === null) return false;
-    const chip = chips[control];
-    // A greyed chip of the function set shows the usual keys' script, which
-    // does not reach a key the set binds.
-    return (
-      !chip || chip.inherited || (chip.state !== "script" && !chip.scriptOwned)
-    );
+    const chip = setChips[set]?.[control];
+    return !chip || (chip.state !== "script" && !chip.scriptOwned);
   };
-  const swapControls = (from: string, to: string) => {
+  const swapControls = (from: string, to: string, set: KeyView) => {
     const a = swapKey(from, functionKey);
     const b = swapKey(to, functionKey);
     const state = editor.getState();
     if (!a || !b || !state.draft) return;
-    // As the drawer edits: the set on show stands where the base layer does,
-    // with what it takes from the parent, and goes back the same way.
-    const shown = swapView(withInherited(state.draft, state.parent), view);
-    const next = swapBindings(shown, a, b);
-    if (next === shown) return;
-    state.edit(writeBack(state.draft, state.parent, swapView(next, view)));
+    // As the drawer edits: with what the profile takes from its parent, and
+    // written back the same way.
+    const whole = withInherited(state.draft, state.parent);
+    const next = swapAcross(whole, { key: a, set: view }, { key: b, set });
+    if (next === whole) return;
+    state.edit(writeBack(state.draft, state.parent, next));
   };
   const close = () => {
     // Return focus to the chip of the closed control, where editing started.
@@ -443,6 +472,8 @@ export function ControllerWorkspace({
           functionKey={functionKey}
           canSwap={canSwap}
           onSwapControls={swapControls}
+          swapSets={swapSets}
+          view={view}
         />
         {/* The key preview above the notice, where the hint is. */}
         <div className="workspace-bottom">
