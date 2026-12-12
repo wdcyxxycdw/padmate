@@ -25,21 +25,21 @@ import (
 // dpad.up, binds back, and leaves east alone.
 const stickyProfile = `{"schemaVersion":1,"name":"sticky","layers":{
  "base":{
-  "south":{"label":"Undo","press":{"type":"keys","keys":"A"}},
-  "east":{"label":"Space","press":{"type":"keys","keys":"B"}},
-  "west":{"tap":{"type":"keys","keys":"C","mode":"tap"},"hold":{"type":"keys","keys":"D"}},
+  "south":{"label":"Undo","press":{"type":"keys","keys":"A","mode":"hold"}},
+  "east":{"label":"Space","press":{"type":"keys","keys":"B","mode":"hold"}},
+  "west":{"tap":{"type":"keys","keys":"C","mode":"tap"},"hold":{"type":"keys","keys":"D","mode":"hold"}},
   "north":{"tap":{"type":"keys","keys":"N","mode":"tap"},"doubleTap":{"type":"keys","keys":"M","mode":"tap"}},
-  "dpad.up":{"press":{"type":"keys","keys":"U"}},
-  "back":{"label":"Paste","press":{"type":"keys","keys":"V"}},
+  "dpad.up":{"press":{"type":"keys","keys":"U","mode":"hold"}},
+  "back":{"label":"Paste","press":{"type":"keys","keys":"V","mode":"hold"}},
   "rightshoulder":{"press":{"type":"hud","op":"hints"}},
-  "start":{"press":{"type":"keys","keys":"S"}}
+  "start":{"press":{"type":"keys","keys":"S","mode":"hold"}}
  }},
  "functionSet":{
-  "south":{"label":"Redo","press":{"type":"keys","keys":"F1"}},
-  "west":{"tap":{"type":"keys","keys":"F2","mode":"tap"},"hold":{"type":"keys","keys":"F3"}},
+  "south":{"label":"Redo","press":{"type":"keys","keys":"F1","mode":"hold"}},
+  "west":{"tap":{"type":"keys","keys":"F2","mode":"tap"},"hold":{"type":"keys","keys":"F3","mode":"hold"}},
   "north":{"tap":{"type":"keys","keys":"F5","mode":"tap"},"doubleTap":{"type":"keys","keys":"F6","mode":"tap"}},
   "dpad.up":{"block":true},
-  "back":{"label":"Copy","press":{"type":"keys","keys":"F7"}}
+  "back":{"label":"Copy","press":{"type":"keys","keys":"F7","mode":"hold"}}
  }}`
 
 const stickyTimeout = 2 * time.Second
