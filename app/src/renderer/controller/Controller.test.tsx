@@ -594,7 +594,7 @@ describe("3D controller component", () => {
     const trigger = button("LT · Eyedropper");
     expect(trigger.getAttribute("data-active")).toBe("true");
     expect(trigger.textContent).toContain("50%");
-    expect(trigger.textContent).toContain("held");
+    expect(trigger.textContent).toContain("Hold");
     // Controls without chip data still get a chip named after the control.
     expect(button("RB · RB").getAttribute("data-state")).toBe("bound");
     expect(container.querySelector(".controller-hint")).toBeNull();

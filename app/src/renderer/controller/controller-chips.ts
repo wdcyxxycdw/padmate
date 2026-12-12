@@ -191,7 +191,7 @@ export function segmentText(segment: ChipSegment, language: Language): string {
       ?.map((chord) => keyText(chord, language))
       .join(segment.divider ? ` ${segment.divider} ` : " "),
     segment.text,
-    segment.hold ? tx(language, "按住", "held") : "",
+    segment.hold ? tx(language, "长按", "Hold") : "",
   ]
     .filter(Boolean)
     .join(" ");

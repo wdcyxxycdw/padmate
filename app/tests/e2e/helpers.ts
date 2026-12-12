@@ -215,7 +215,9 @@ export async function rpc(
  * way the user does, since shortcuts cannot be typed: 录入 starts
  * the real native capture, and the chord arrives as the capture helper
  * reports it. The first key that is not a modifier ends the capture and
- * commits it, so there is nothing to stop (ADR-0013): chord must have one.
+ * commits it, so there is nothing to stop (ADR-0013); modifiers alone are
+ * committed when the window hears them let go, so for such a chord the
+ * release goes to the field as a key event of the page (no real key).
  * Main hands the renderer the chord, because a test must not press real keys
  * (invariant 6). The renderer keeps only the event of its own capture
  * session, so it goes out for each session this app may have started, and
@@ -246,6 +248,8 @@ export async function recordShortcut(
       return field.getAttribute("data-keys");
     })
     .toBe(chord);
+  if (chord.split("+").every((key) => /^[LR]?(Ctrl|Shift|Alt|Win)$/.test(key)))
+    await busy.dispatchEvent("keyup", { key: "Shift" });
   await expect(busy).toHaveCount(0);
 }
 

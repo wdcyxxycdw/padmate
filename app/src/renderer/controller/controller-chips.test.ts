@@ -112,7 +112,7 @@ describe("controller chips", () => {
       scriptOwned: false,
     });
     expect(result.east.detail).toEqual([{ keys: "Space", hold: true }]);
-    expect(result.east.summary).toBe("Space 按住");
+    expect(result.east.summary).toBe("Space 长按");
     expect(result.north.detail).toEqual([
       { keys: "B" },
       { gesture: "长按", keys: "Shift+B" },
@@ -332,9 +332,10 @@ describe("controller chips", () => {
             .flat()
             .some((segment) => segment?.hold),
         ).toBe(false);
-      expect(result.west.summary).not.toContain("按住");
-      expect(result.north.summary).not.toContain("按住");
-      expect(result.east.summary).not.toContain("按住");
+      expect(result.west.summary).not.toContain("长按");
+      // Only the name of its 长按 mapping, no hold mark after keys.
+      expect(result.north.summary).toBe("长按");
+      expect(result.east.summary).not.toContain("长按");
     }
     // A real modifier still holds.
     expect(chips().leftshoulder.detail).toEqual([{ hold: true }]);
@@ -769,7 +770,7 @@ describe("chips for the rings, the knob and the second stage", () => {
       { gesture: "轻推", keys: "F2" },
       { gesture: "重推", keys: "Shift", hold: true },
     ]);
-    expect(result.summary).toBe("轻推 F2 · 重推 Shift 按住");
+    expect(result.summary).toBe("轻推 F2 · 重推 Shift 长按");
   });
 
   it("shows the rings of a stick that has nothing else set", () => {
