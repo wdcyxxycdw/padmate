@@ -737,14 +737,28 @@ describe("states of the key drawer", () => {
     fireEvent.click(within(drawer).getByText("高级"));
     await clean("advanced");
   });
-  it("the menu to add a mapping, and its mappings", async () => {
-    renderApp();
+  it("a 长按 of the file, read-only", async () => {
+    renderApp({
+      library: {
+        default: { schemaVersion: 0, name: "默认", layers: { base: {} } },
+        paint: {
+          schemaVersion: 1,
+          name: "Hold",
+          layers: {
+            base: {
+              south: {
+                tap: { type: "keys", keys: "F13" },
+                hold: { type: "keys", keys: "F14" },
+              },
+            },
+          },
+        },
+      },
+    });
     const drawer = await openDrawer("south");
-    fireEvent.click(within(drawer).getByTestId("add-gesture"));
-    await screen.findByRole("menu");
-    await clean("add gesture menu");
-    fireEvent.click(await screen.findByRole("menuitem", { name: /长按/ }));
-    await clean("with a hold");
+    fireEvent.click(within(drawer).getByRole("button", { name: /^长按/ }));
+    await within(drawer).findByTestId("readonly-mapping");
+    await clean("read-only hold");
   });
   it("the menu of the key (复制, 粘贴, 清空…)", async () => {
     renderApp();
@@ -883,7 +897,7 @@ const confirmable = {
       lt: { label: "Eraser", press: { type: "keys", keys: "E" } },
       "lefttrigger+": { press: { type: "keys", keys: "B" } },
       leftshoulder: {
-        tap: { type: "keys", keys: "F13" },
+        tap: { type: "profile", profile: "photo" },
         hold: { type: "profile", profile: "photo" },
       },
     },
@@ -950,6 +964,8 @@ describe("the other confirm dialogs of the editors", () => {
     const remove = await dialogNamed("删除此映射？");
     await clean("remove mapping");
     fireEvent.click(within(remove).getByRole("button", { name: "取消" }));
+    // Only the 点按 can be turned into a shortcut: the 长按 is read-only.
+    fireEvent.click(within(drawer).getByRole("button", { name: /^点按/ }));
     fireEvent.click(
       within(drawer).getByRole("button", { name: "改用快捷键…" }),
     );

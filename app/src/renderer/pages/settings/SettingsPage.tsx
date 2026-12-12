@@ -9,7 +9,6 @@ import {
 } from "../../state/library-model";
 import {
   joyCon2AutoConnect,
-  setGlobalTiming,
   setJoyCon2AutoConnect,
   startupDryRun,
 } from "../../state/settings-model";
@@ -32,7 +31,6 @@ import { ModelLicenses } from "./ModelLicenses";
 import { ResetMappingDialog } from "./ResetMappingDialog";
 import { JoyCon2Section } from "./SettingsJoyCon2";
 import { OverlaySection } from "./SettingsOverlay";
-import { TimingSection } from "./SettingsTiming";
 import { UpdatesSection } from "./SettingsUpdates";
 import "../pages.css";
 
@@ -467,15 +465,6 @@ export function SettingsPage({
             disabled={disabled}
             onAutoConnect={(on) =>
               void write((source) => setJoyCon2AutoConnect(source, on))
-            }
-          />
-
-          <TimingSection
-            language={language}
-            config={parsed}
-            disabled={disabled}
-            onSave={(key, value) =>
-              void write((source) => setGlobalTiming(source, key, value))
             }
           />
 

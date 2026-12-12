@@ -19,6 +19,7 @@ import type {
   ProfileTiming,
 } from "../../shared/generated/schema";
 import {
+  actionText,
   editorError,
   type FileOnlyAction,
   type Gesture,
@@ -37,6 +38,8 @@ import {
   settleTap,
   tapGestureFor,
   usedGestures,
+  usesHoldTiming,
+  usesMultiTapTiming,
 } from "../editor/editor-model";
 import {
   actionSteps,
@@ -58,7 +61,6 @@ import {
   Dialog,
   Disclosure,
   MenuButton,
-  type MenuEntry,
   Segmented,
   Switch,
 } from "../ui/controls";
@@ -1309,13 +1311,49 @@ export function ActionFields({
   );
 }
 
-/** What each mapping does, as the menu of 添加其他动作 says. */
-const mappingHints: Record<Mapping, [string, string]> = {
-  tap: ["按一下", "Press once"],
-  hold: ["按住一段时间后触发", "Press and keep holding"],
-  doubleTap: ["连续按两次", "Press twice quickly"],
-};
+const capitalized = (text: string, language: Language | undefined) =>
+  language === "en" ? `${text.charAt(0).toUpperCase()}${text.slice(1)}` : text;
 
+/**
+ * A 长按 or 双击 the file has: the editor no longer creates them, so the
+ * action is only described, kept as it is, and can be deleted.
+ */
+function ReadOnlyMapping({
+  description,
+  language,
+}: {
+  description: string;
+  language?: Language;
+}) {
+  const t = (zh: string, en: string) => editorText(language, zh, en);
+  return (
+    <div className="drawer-locked-action" data-testid="readonly-mapping">
+      <div className="drawer-locked">
+        <Icon name="lock" size={15} stroke={2} />
+        <span className="drawer-locked-text">
+          <span className="drawer-locked-title">
+            {t(
+              `${description}（在配置文件中设置）`,
+              `${description} (set in the file)`,
+            )}
+          </span>
+          <span>
+            {t(
+              "此动作无法在界面中修改，将原样保留。",
+              "The editor cannot change this action and keeps it as is.",
+            )}
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The timing fields of a binding. The long-press delay and the multi-tap
+ * window are shown only where they act (the binding has a 长按, or 双击 and
+ * more taps) or where the file sets a value, which stays untouched.
+ */
 const timingFields = [
   ["holdMs", "触发长按时间（ms）", "Long-press delay (ms)"],
   ["multiTapMs", "连击间隔（ms）", "Multi-tap window (ms)"],
@@ -1361,13 +1399,12 @@ export interface BindingFieldsProps {
 }
 
 /**
- * The mappings of one binding (ADR-0013): 点按, 长按 and 双击, one card each
- * with only one open, plus the binding's own advanced settings (ADR-0012).
- * The file's gesture of 点按 is a press when it is the only mapping and a tap
- * when the key also has 长按 or 双击: adding or removing one of those moves it
- * (settleTap). A mapping is deleted for good, the last one too; the key then
- * has none, and only 添加其他动作 is left. A key with nothing at all opens with an
- * empty 点按, ready to record, until that is deleted.
+ * The mappings of one binding (ADR-0013): one 点按 card, always there and
+ * empty until recorded, plus the binding's own advanced settings (ADR-0012).
+ * A 长按 or 双击 the file has is shown after it, read-only, and can be
+ * deleted. The file's gesture of 点按 is a press when it is the only mapping
+ * and a tap when the key also has 长按 or 双击 (settleTap). A mapping is
+ * deleted for good; the 点按 card stays, empty.
  */
 export function BindingFields({
   value,
@@ -1388,48 +1425,37 @@ export function BindingFields({
   // A blocked binding cannot carry actions (the daemon rejects it), so no
   // mapping is offered until 取消屏蔽 under 高级.
   const blocked = !!value.block;
-  // The last mapping was deleted: the empty 点按 does not come back.
-  const [dismissed, setDismissed] = useState(false);
-  // What the key opens with when nothing is set: only a key with no gesture
-  // at all, not one whose file has a mapping the drawer does not offer.
-  const suggested: Mapping | null =
-    suggestPress && !blocked && !dismissed && usedGestures(value).length === 0
-      ? "tap"
-      : null;
-  // A mapping picked from the menu stays a draft until it is first edited.
-  const [pending, setPending] = useState<Mapping | null>(null);
   // The gesture of the file that holds a mapping, or would hold it once set.
   const gestureOf = (mapping: Mapping): Gesture =>
     mappingGesture(value, mapping) ??
     (mapping === "tap" ? tapGestureFor(value) : mapping);
   const has = (mapping: Mapping) => !!mappingGesture(value, mapping);
-  const draft = pending && !has(pending) ? pending : suggested;
   // undefined: open the first card; null: the user closed every card.
   const [open, setOpen] = useState<Mapping | null | undefined>(undefined);
   // Shortcut capture records physical key positions (高级, ADR-0012).
   const [physical, setPhysical] = useState(false);
-  // A file-only action (layer action, profile switch) cannot be set again in
-  // the editor: removing it asks first.
+  // A 长按, 双击 or file-only action cannot be set again in the editor:
+  // removing it asks first.
   const [confirmRemove, setConfirmRemove] = useState<Mapping | null>(null);
   const confirmAction = confirmRemove
     ? value[gestureOf(confirmRemove)]
     : undefined;
   const list = useRef<HTMLElement>(null);
-  const refocusAdd = useRef(false);
-  // A removed mapping card took the focused button with it: move focus to
-  // 添加其他动作 (or the first remaining card) once the change is rendered.
+  const refocus = useRef(false);
+  // A removed mapping card took the focused button with it: move focus to the
+  // head of the first card (点按) once the change is rendered.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after a removal renders
   useEffect(() => {
-    if (!refocusAdd.current) return;
-    refocusAdd.current = false;
-    const root = list.current;
-    (
-      root?.querySelector<HTMLElement>(
-        '[data-testid="add-gesture"]:not(:disabled)',
-      ) ?? root?.querySelector<HTMLElement>(".drawer-gesture-head")
-    )?.focus();
-  }, [value, pending, dismissed]);
-  const shown = mappings.filter((mapping) => has(mapping) || mapping === draft);
+    if (!refocus.current) return;
+    refocus.current = false;
+    list.current?.querySelector<HTMLElement>(".drawer-gesture-head")?.focus();
+  }, [value]);
+  // 点按 is always there, empty when unset, unless nothing can be set.
+  const shown = mappings.filter((mapping) =>
+    mapping === "tap"
+      ? has(mapping) || (suggestPress && !blocked)
+      : has(mapping),
+  );
   const current =
     open === null ? null : open && shown.includes(open) ? open : shown[0];
   const effective = resolveTiming(timing);
@@ -1455,8 +1481,7 @@ export function BindingFields({
     delete next[gestureOf(mapping)];
     // Without a 长按 or 双击 the 点按 is a press again.
     const settled = mapping === "tap" ? next : settleTap(next);
-    if (usedGestures(settled).length === 0) setDismissed(true);
-    refocusAdd.current = true;
+    refocus.current = true;
     setOpen(undefined);
     onChange(settled);
   };
@@ -1468,16 +1493,6 @@ export function BindingFields({
     if (!Object.keys(nextTiming).length) delete result.timing;
     onChange(result);
   };
-  const menu: MenuEntry[] = mappings
-    .filter((mapping) => !has(mapping) && mapping !== draft)
-    .map((mapping) => ({
-      label: gestureName(mapping, language),
-      hint: t(...mappingHints[mapping]),
-      onSelect: () => {
-        setPending(mapping);
-        setOpen(mapping);
-      },
-    }));
   return (
     <>
       <section
@@ -1488,16 +1503,6 @@ export function BindingFields({
       >
         <div className="drawer-section-head">
           <span className="field-label">{t("映射", "Mappings")}</span>
-          <MenuButton
-            label={t("添加其他动作", "Add another action")}
-            testId="add-gesture"
-            className="btn-ghost drawer-add"
-            disabled={disabled || blocked || menu.length === 0}
-            items={menu}
-          >
-            <Icon name="plus" size={13} stroke={2.2} />
-            {t("添加其他动作", "Add another action")}
-          </MenuButton>
         </div>
         {blocked && shown.length === 0 && (
           <p className="drawer-empty">
@@ -1535,50 +1540,57 @@ export function BindingFields({
               bodyId={`${id}-${mapping}`}
             >
               <fieldset className="drawer-fieldset" disabled={disabled}>
-                <ActionFields
-                  gesture={gesture}
-                  value={action}
-                  profiles={profiles}
-                  language={language}
-                  physical={physical}
-                  onChange={(next) => {
-                    const written = { ...value, [gesture]: next };
-                    // A new 长按 or 双击 turns a press into a tap.
-                    onChange(
-                      isDraft && mapping !== "tap"
-                        ? settleTap(written)
-                        : written,
-                    );
-                    if (isDraft) setPending(null);
-                    setOpen(mapping);
-                  }}
-                />
+                {mapping === "tap" ? (
+                  <ActionFields
+                    gesture={gesture}
+                    value={action}
+                    profiles={profiles}
+                    language={language}
+                    physical={physical}
+                    onChange={(next) => {
+                      onChange({ ...value, [gesture]: next });
+                      setOpen(mapping);
+                    }}
+                  />
+                ) : (
+                  <ReadOnlyMapping
+                    description={
+                      isFileOnlyAction(action)
+                        ? capitalized(
+                            fileOnlyActionPhrase(action, language, profiles),
+                            language,
+                          )
+                        : actionText(
+                            action,
+                            language,
+                            actions,
+                            profiles,
+                            missing,
+                          )
+                    }
+                    language={language}
+                  />
+                )}
                 {delay.text && (
                   <p className="drawer-hint" data-testid="gesture-delay">
                     <Icon name="info" size={14} stroke={2} />
                     <span>{delay.text}</span>
                   </p>
                 )}
-                <button
-                  type="button"
-                  className="btn-ghost drawer-remove"
-                  onClick={() => {
-                    if (isDraft) {
-                      // Nothing is in the file: only the draft goes. The
-                      // empty 点按 of a key with nothing set stays gone.
-                      if (mapping === suggested) setDismissed(true);
-                      refocusAdd.current = true;
-                      setOpen(undefined);
-                      setPending(null);
-                      return;
-                    }
-                    if (isFileOnlyAction(action)) setConfirmRemove(mapping);
-                    else remove(mapping);
-                  }}
-                >
-                  <Icon name="trash" size={14} />
-                  {t("删除此映射", "Remove this mapping")}
-                </button>
+                {!isDraft && (
+                  <button
+                    type="button"
+                    className="btn-ghost drawer-remove"
+                    onClick={() => {
+                      if (mapping !== "tap" || isFileOnlyAction(action))
+                        setConfirmRemove(mapping);
+                      else remove(mapping);
+                    }}
+                  >
+                    <Icon name="trash" size={14} />
+                    {t("删除此映射", "Remove this mapping")}
+                  </button>
+                )}
               </fieldset>
             </GestureCard>
           );
@@ -1602,16 +1614,22 @@ export function BindingFields({
         >
           <fieldset className="drawer-fieldset" disabled={disabled}>
             <div className="drawer-grid">
-              {timingFields.map(([key, zh, en]) => (
-                <NumberField
-                  key={key}
-                  language={language}
-                  label={t(zh, en)}
-                  value={value.timing?.[key]}
-                  placeholder={String(effective[key])}
-                  onChange={(next) => updateTiming(key, next)}
-                />
-              ))}
+              {timingFields
+                .filter(
+                  ([key]) =>
+                    (key !== "holdMs" || usesHoldTiming(value)) &&
+                    (key !== "multiTapMs" || usesMultiTapTiming(value)),
+                )
+                .map(([key, zh, en]) => (
+                  <NumberField
+                    key={key}
+                    language={language}
+                    label={t(zh, en)}
+                    value={value.timing?.[key]}
+                    placeholder={String(effective[key])}
+                    onChange={(next) => updateTiming(key, next)}
+                  />
+                ))}
             </div>
             <p className="drawer-muted">
               {t(
@@ -1619,7 +1637,7 @@ export function BindingFields({
                 "Only for this key. Leave empty to use the profile default.",
               )}
             </p>
-            {(value.hold || value.policy) && (
+            {usesHoldTiming(value) && (
               <label className="field">
                 <span className="field-label">
                   {t(
@@ -1737,8 +1755,8 @@ export function BindingFields({
                   onClick={() => {
                     const next: ProfileBinding = { ...value };
                     delete next.block;
-                    // This button goes away; 添加其他动作 is the next step.
-                    refocusAdd.current = true;
+                    // This button goes away; the cards are the next step.
+                    refocus.current = true;
                     onChange(next);
                   }}
                 >
@@ -1782,11 +1800,16 @@ export function BindingFields({
       >
         <p className="drawer-dialog-text">
           {confirmRemove &&
-            isFileOnlyAction(confirmAction) &&
-            t(
-              `此按键的${gestureName(confirmRemove, language)}当前会${fileOnlyActionPhrase(confirmAction, language, profiles)}。删除后无法在界面中重新设置。`,
-              `This key's ${gestureName(confirmRemove, language).toLowerCase()} now ${fileOnlyActionPhrase(confirmAction, language, profiles)}. The editor cannot set it again once removed.`,
-            )}
+            confirmAction &&
+            (isFileOnlyAction(confirmAction)
+              ? t(
+                  `此按键的${gestureName(confirmRemove, language)}当前会${fileOnlyActionPhrase(confirmAction, language, profiles)}。删除后无法在界面中重新设置。`,
+                  `This key's ${gestureName(confirmRemove, language).toLowerCase()} now ${fileOnlyActionPhrase(confirmAction, language, profiles)}. The editor cannot set it again once removed.`,
+                )
+              : t(
+                  `此按键的${gestureName(confirmRemove, language)}为「${actionText(confirmAction, language, actions, profiles, missing)}」。删除后无法在界面中重新设置。`,
+                  `This key's ${gestureName(confirmRemove, language).toLowerCase()} is ${actionText(confirmAction, language, actions, profiles, missing)}. The editor cannot set it again once removed.`,
+                ))}
         </p>
       </Dialog>
     </>

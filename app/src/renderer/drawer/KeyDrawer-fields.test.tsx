@@ -367,9 +367,12 @@ it("only keeps one mapping open and lets the user close it", () => {
   fireEvent.click(hold);
   expect(press.getAttribute("aria-expanded")).toBe("false");
   expect(hold.getAttribute("aria-expanded")).toBe("true");
-  expect(screen.getAllByTestId("action-type")).toHaveLength(1);
-  fireEvent.click(hold);
+  // The 长按 of the file is read-only: it has no action type to choose.
   expect(screen.queryByTestId("action-type")).toBeNull();
+  expect(screen.getByTestId("readonly-mapping")).toBeDefined();
+  fireEvent.click(hold);
+  expect(hold.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByTestId("readonly-mapping")).toBeNull();
 });
 
 it("keeps a legacy script action locked until it becomes a shortcut", () => {
@@ -468,7 +471,7 @@ it("moves focus to the previous step when a step is removed", () => {
   );
 });
 
-it("moves focus to 添加其他动作 when a mapping card is removed", () => {
+it("moves focus to the 点按 card when a mapping is removed", () => {
   captureAPI();
   render(
     <Draft
@@ -478,27 +481,29 @@ it("moves focus to 添加其他动作 when a mapping card is removed", () => {
       }}
     />,
   );
+  const press = screen.getByRole("button", { name: /^点按/ });
   fireEvent.click(screen.getByRole("button", { name: /^长按/ }));
   const remove = screen.getByRole("button", { name: "删除此映射" });
   remove.focus();
   fireEvent.click(remove);
+  fireEvent.click(screen.getByRole("button", { name: "删除" }));
   expect(draft()).toEqual({ press: { type: "keys", keys: "F13" } });
-  expect(document.activeElement).toBe(screen.getByTestId("add-gesture"));
-  // A mapping picked from the menu and dropped again does the same.
-  fireEvent.click(screen.getByTestId("add-gesture"));
-  fireEvent.click(screen.getByRole("menuitem", { name: /^双击/ }));
-  fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
-  expect(draft()).toEqual({ press: { type: "keys", keys: "F13" } });
-  expect(document.activeElement).toBe(screen.getByTestId("add-gesture"));
+  expect(document.activeElement).toBe(press);
+  // Clearing the 点按 itself does the same: its card stays, empty.
+  const clear = screen.getByRole("button", { name: "删除此映射" });
+  clear.focus();
+  fireEvent.click(clear);
+  expect(draft()).toEqual({});
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: /^点按/ }),
+  );
 });
 
 it("does not offer mappings on a blocked binding until it is unblocked", async () => {
   const { record } = captureAPI();
   render(<Draft language="en" initial={{ block: true }} />);
   expect(screen.queryByRole("group", { name: "Shortcut" })).toBeNull();
-  expect(
-    (screen.getByTestId("add-gesture") as HTMLButtonElement).disabled,
-  ).toBe(true);
+  expect(screen.queryByRole("button", { name: /^Tap/ })).toBeNull();
   expect(
     screen.getByText(
       "This key is blocked. To set mappings, unblock it under Advanced first.",
@@ -506,8 +511,10 @@ it("does not offer mappings on a blocked binding until it is unblocked", async (
   ).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Unblock" }));
   expect(draft()).toEqual({});
-  // The unblock button is gone; focus goes to the next step.
-  expect(document.activeElement).toBe(screen.getByTestId("add-gesture"));
+  // The unblock button is gone; focus goes to the empty 点按.
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: /^Tap/ }),
+  );
   await record("F9");
   expect(draft()).toEqual({ press: { type: "keys", keys: "F9" } });
 });
@@ -526,7 +533,7 @@ it("offers no type for a profile switch, which stays locked", () => {
       .getAllByRole("radio")
       .map((radio) => radio.textContent),
   ).toEqual(["快捷键", "脚本"]);
-  // Changing the other mapping's type leaves the switch untouched.
+  // Changing the 点按's type leaves the switch untouched.
   fireEvent.click(within(types).getByRole("radio", { name: "脚本" }));
   fireEvent.click(within(types).getByRole("radio", { name: "快捷键" }));
   expect(draft()).toEqual(initial);
@@ -537,7 +544,7 @@ it("offers no type for a profile switch, which stays locked", () => {
   );
   fireEvent.click(hold);
   expect(screen.queryByTestId("action-type")).toBeNull();
-  expect(screen.getByTestId("locked-action").textContent).toContain(
+  expect(screen.getByTestId("readonly-mapping").textContent).toContain(
     "切换到「Photo」（在配置文件中设置）",
   );
 });
@@ -676,11 +683,11 @@ describe("scripts", () => {
     captureAPI();
     render(
       <Draft
-        initial={{ hold: { type: "macro", file: "旧.ts" } }}
+        initial={{ press: { type: "macro", file: "旧.ts" } }}
         macros={scripts}
       />,
     );
-    const card = screen.getByRole("button", { name: /^长按/ });
+    const card = screen.getByRole("button", { name: /^点按/ });
     expect(
       card.querySelector(".drawer-summary-macro[data-missing]")?.textContent,
     ).toBe("找不到「旧」");
@@ -689,7 +696,7 @@ describe("scripts", () => {
     );
     expect(picker().value).toBe("旧.ts");
     fireEvent.change(picker(), { target: { value: "复制全部.ts" } });
-    expect(draft().hold).toEqual({ type: "macro", file: "复制全部.ts" });
+    expect(draft().press).toEqual({ type: "macro", file: "复制全部.ts" });
   });
 
   it("offers latch only while a mapping sends a shortcut", () => {
@@ -796,8 +803,8 @@ describe("the haptic of a binding", () => {
     );
     fireEvent.click(screen.getByText("高级"));
     fireEvent.click(screen.getByRole("switch", { name: "锁存" }));
-    commit(screen.getByRole("textbox", { name: "触发长按时间（ms）" }), {
-      target: { value: "400" },
+    commit(screen.getByRole("textbox", { name: "点按时长（ms）" }), {
+      target: { value: "40" },
     });
     fireEvent.change(screen.getByRole("combobox", { name: "触感" }), {
       target: { value: "tick" },
@@ -805,7 +812,7 @@ describe("the haptic of a binding", () => {
     expect(draft()).toEqual({
       haptic: "tick",
       latch: true,
-      timing: { holdMs: 400 },
+      timing: { tapPressMs: 40 },
       press: { type: "keys", keys: "F13" },
     });
   });

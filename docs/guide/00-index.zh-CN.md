@@ -11,7 +11,7 @@ padmate 支持 Xbox、PlayStation、Switch Pro 和 Joy-Con 手柄，包括 Switc
 ## 章节
 
 1. [手柄图和按键抽屉](01-controller-and-drawer.zh-CN.md)：各种手柄在图上的样子，以及怎么设置一个键。
-2. [映射](02-mappings.zh-CN.md)：点按、长按、双击。
+2. [映射](02-mappings.zh-CN.md)：点按映射，以及写在文件里的手势。
 3. [层和功能键](03-layers-and-function-keys.zh-CN.md)：让同一个键在不同时候做不同的事，以及每只手柄的功能键。
 4. [序列](04-sequences.zh-CN.md)：按顺序发几个快捷键。
 5. [配置和按软件切换](06-profiles.zh-CN.md)：每个软件一套键，自动切换。

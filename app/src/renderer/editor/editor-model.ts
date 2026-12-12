@@ -843,9 +843,9 @@ export function gestureName(gesture: Gesture, language?: string): string {
 }
 
 /**
- * The mappings the key drawer offers (ADR-0013): 点按, 长按 and 双击. The
- * others of the file (release, triple and quadruple tap) keep working but
- * are not offered. A mapping is named like the gesture of the same name; the
+ * The mappings the key drawer shows (ADR-0013): 点按, which it also creates,
+ * and the 长按 and 双击 a file has, which it only shows. The others of the
+ * file (release, triple and quadruple tap) keep working but are not shown. A mapping is named like the gesture of the same name; the
  * file's gesture of 点按 is a press or a tap.
  */
 export const mappings = ["tap", "hold", "doubleTap"] as const;
@@ -994,6 +994,23 @@ export function actionText(
 export function missingMacroText(file: string, language?: string): string {
   const name = macroName(file);
   return text(language, { zh: `找不到「${name}」`, en: `“${name}” not found` });
+}
+
+/**
+ * Whether a binding has a 长按 (which the long-press delay acts on) or sets
+ * that delay itself. The drawer shows the delay only then: it no longer
+ * creates a 长按, but the file may have one (ADR-0013).
+ */
+export function usesHoldTiming(binding: ProfileBinding): boolean {
+  return !!binding.hold || binding.timing?.holdMs !== undefined;
+}
+
+/** Whether a binding has a 双击 or more taps, or sets the multi-tap window. */
+export function usesMultiTapTiming(binding: ProfileBinding): boolean {
+  return (
+    !!(binding.doubleTap || binding.tripleTap || binding.quadTap) ||
+    binding.timing?.multiTapMs !== undefined
+  );
 }
 
 /** Gestures a binding uses, in the canonical order. */

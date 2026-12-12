@@ -38,9 +38,9 @@ padmate supports Xbox, PlayStation, Switch Pro and Joy-Con controllers (Joy-Con 
 Click a tag and the key's settings open on the right. From top to bottom:
 
 1. The title is the name of the key, as printed on the controller.
-2. “Function”: the text shown on the tag. When it is empty, the tag shows the shortcut. A name goes with a mapping: it cannot be filled in before the key has one, and deleting the last mapping deletes the name too.
-3. “Mappings”: what the key does, and when. Click “Add another action” to add one. See [Mappings](02-mappings.md).
-4. “Advanced”: timing, latch and haptic, also covered in [Mappings](02-mappings.md).
+2. “Function”: the text shown on the tag. When it is empty, the tag shows the shortcut. A name goes with a mapping: it cannot be filled in before the key has one, and clearing the mapping clears the name too.
+3. “Mappings”: what the key does when pressed. The “Tap” mapping is always there; capture a shortcut in it. See [Mappings](02-mappings.md).
+4. “Advanced”: tap timing, latch and haptic, also covered in [Mappings](02-mappings.md).
 
 The drawers of sticks and triggers also have “Stick settings” and “Trigger settings”. See [Sticks and triggers](07-sticks-and-triggers.md). Click “Close key editor”, or click another tag, to move to another key.
 
@@ -63,7 +63,7 @@ The “Key actions” menu next to the title has these items:
 
 ## Swapping two keys
 
-Drag the tag of one key onto the tag of another and let go: the two keys swap their settings. Shortcuts, hold, double tap, the shown text, haptic and timing all go with them. If one of the keys has no settings yet, the other key's settings move over and the original key becomes “Not set”. If neither has settings, nothing happens.
+Drag the tag of one key onto the tag of another and let go: the two keys swap their settings. Mappings, the shown text, haptic and timing all go with them. If one of the keys has no settings yet, the other key's settings move over and the original key becomes “Not set”. If neither has settings, nothing happens.
 
 - Press a tag and move it a short way to start a drag; a plain click still opens the key drawer. While you drag, the tags you can drop on light up, and the one under the pointer stands out more. Let go anywhere else, or press Esc, to cancel.
 - Under “Normal” the swap is of the normal settings; under “Hold function key” it is of the set used while you hold the function key. A key shown in gray takes its settings from “Normal” and does not swap with them: drag a gray key onto another key and the other key's setting in this set moves to the gray one.

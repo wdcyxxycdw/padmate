@@ -224,7 +224,9 @@ it("clears an inherited key by leaving it empty, and nothing gives it back", asy
   fireEvent.click(screen.getByRole("button", { name: "清空" }));
   // The profile says the key does nothing: an empty binding, not nothing.
   expect(base(editor)?.south).toEqual({});
-  expect(screen.queryByRole("button", { name: /^点按/ })).toBeNull();
+  // The 点按 card stays, empty.
+  expect(screen.getByRole("button", { name: /^点按/ })).toBeTruthy();
+  expect(shortcutValue()).toBe("");
   openMenu();
   expect(menuItem("恢复为继承")).toBeNull();
   // It is one step, and undone as one.

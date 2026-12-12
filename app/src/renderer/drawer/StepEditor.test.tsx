@@ -335,31 +335,25 @@ it("stops offering a next step at 64", () => {
   ).toBe(true);
 });
 
-it("offers no way to type a text, and shows a text action of the file as no type", () => {
+it("offers no way to type a text, and shows a text action of the file on a 长按 read-only", () => {
   captureAPI();
   render(<Draft initial={{ hold: { type: "text", text: "签名 😀" } }} />);
   expect(screen.queryByTestId("locked-action")).toBeNull();
+  // The 点按 is the card that is open: empty, with the two types.
   const types = within(screen.getByTestId("action-type"));
   expect(types.getAllByRole("radio").map((radio) => radio.textContent)).toEqual(
     ["快捷键", "脚本"],
   );
-  // Neither is selected, and nothing below says what the text is: the card
-  // does, as a file's action.
-  for (const radio of types.getAllByRole("radio"))
-    expect(radio.getAttribute("aria-checked")).toBe("false");
   expect(screen.queryByRole("textbox", { name: "输入的文字" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "增加动作序列" })).toBeNull();
-  expect(screen.getByRole("button", { name: /^长按/ }).textContent).toContain(
-    "签名 😀",
-  );
+  expect(screen.queryByRole("button", { name: "增加动作序列" })).not.toBeNull();
+  // The card of the 长按 says what the text is; it has no editor.
+  const hold = screen.getByRole("button", { name: /^长按/ });
+  expect(hold.textContent).toContain("签名 😀");
+  fireEvent.click(hold);
+  expect(screen.queryByTestId("action-type")).toBeNull();
+  expect(screen.getByTestId("readonly-mapping")).toBeDefined();
   // Opening and not editing leaves the file's text as it is.
   expect(draft()).toEqual({ hold: { type: "text", text: "签名 😀" } });
-  // Choosing a shortcut replaces it.
-  fireEvent.click(types.getByRole("radio", { name: "快捷键" }));
-  expect(draft().hold).toEqual({ type: "keys", keys: "" });
-  expect(
-    types.getByRole("radio", { name: "快捷键" }).getAttribute("aria-checked"),
-  ).toBe("true");
 });
 
 it("shows a sequence with a text step of the file as no type, and a shortcut replaces it", () => {

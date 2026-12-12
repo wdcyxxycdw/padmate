@@ -11,7 +11,7 @@ Words in quotation marks are the exact text of the interface; the tray menu is i
 ## Chapters
 
 1. [The controller picture and the key drawer](01-controller-and-drawer.md): what each controller looks like, and how to set up one key.
-2. [Mappings](02-mappings.md): tap, hold, double tap.
+2. [Mappings](02-mappings.md): the tap mapping, and gestures written in the file.
 3. [Layers and the function key](03-layers-and-function-keys.md): make one key do different things at different times, and choose each controller's function key.
 4. [Sequences](04-sequences.md): send several shortcuts in order.
 5. [Profiles and switching by app](06-profiles.md): one set of keys per app, switched automatically.

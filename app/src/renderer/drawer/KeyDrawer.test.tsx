@@ -207,31 +207,40 @@ it("edits the label shown on the controller and drops it when emptied", async ()
   });
 });
 
-it("adds a mapping from the menu as a draft and removes it again", async () => {
-  const { editor, record } = await setup();
-  fireEvent.click(screen.getByTestId("add-gesture"));
-  const menu = screen.getByRole("menu", { name: "添加其他动作" });
-  expect(within(menu).queryByRole("menuitem", { name: /^点按/ })).toBeNull();
-  fireEvent.click(within(menu).getByRole("menuitem", { name: /^长按/ }));
-  // The new mapping opens alone and is not in the draft until it is set.
-  expect(base(editor)?.north?.hold).toBeUndefined();
-  expect(editor.getState().unsaved).toBe(false);
-  expect(
-    screen.getByRole("button", { name: /^点按/ }).getAttribute("aria-expanded"),
-  ).toBe("false");
+it("has no menu to add a mapping, and keeps a 长按 of the file as it is", async () => {
+  const { editor, record } = await setup(
+    {
+      ...paint,
+      layers: {
+        base: {
+          north: {
+            tap: { type: "keys", keys: "F13" },
+            hold: { type: "keys", keys: "Ctrl+H" },
+          },
+        },
+      },
+    },
+    "north",
+  );
+  expect(screen.queryByTestId("add-gesture")).toBeNull();
+  expect(screen.queryByRole("button", { name: "添加其他动作" })).toBeNull();
+  // The 长按 is a read-only card after the 点按.
   expect(
     screen.getByRole("button", { name: /^长按/ }).getAttribute("aria-expanded"),
-  ).toBe("true");
-  expect(shortcutValue()).toBe("");
-  await record("Ctrl+H");
-  // The 点按 becomes a tap with it, and its action stays (ADR-0013).
+  ).toBe("false");
+  await record("F14");
+  // Recording the 点按 leaves the 长按 as the file has it.
   expect(base(editor)?.north).toEqual({
-    tap: { type: "keys", keys: "F13" },
+    tap: { type: "keys", keys: "F14" },
     hold: { type: "keys", keys: "Ctrl+H" },
   });
+  fireEvent.click(screen.getByRole("button", { name: /^长按/ }));
   fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
+  // The 长按 cannot be made again in the editor: it asks first.
+  expect(base(editor)?.north?.hold).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "删除" }));
   expect(base(editor)?.north).toEqual({
-    press: { type: "keys", keys: "F13" },
+    press: { type: "keys", keys: "F14" },
   });
 });
 
@@ -245,12 +254,12 @@ it("offers a ready empty 点按 for an unset key without touching the draft", as
   expect(editor.getState().unsaved).toBe(false);
   await record("F9");
   expect(base(editor)?.west).toEqual({ press: { type: "keys", keys: "F9" } });
-  // The last mapping goes for good: the key has none and sends nothing.
+  // Deleting the mapping clears it: the key sends nothing, the card stays.
   fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
   expect(base(editor)?.west).toBeUndefined();
-  expect(screen.queryByRole("group", { name: "快捷键" })).toBeNull();
-  expect(screen.queryByRole("button", { name: /^点按/ })).toBeNull();
-  expect(screen.getByTestId("add-gesture")).toBeDefined();
+  expect(screen.getByRole("group", { name: "快捷键" })).toBeDefined();
+  expect(screen.getByRole("button", { name: /^点按/ })).toBeDefined();
+  expect(screen.queryByTestId("add-gesture")).toBeNull();
 });
 
 it("takes the name away with the last mapping, and names a key only once it has one", async () => {
@@ -366,16 +375,14 @@ it("makes the drawer read-only when the profile starts in another key group", as
       .getByRole("radio", { name: "脚本" })
       .matches(":disabled"),
   ).toBe(true);
-  expect(
-    (screen.getByTestId("add-gesture") as HTMLButtonElement).disabled,
-  ).toBe(true);
+  expect(screen.queryByTestId("add-gesture")).toBeNull();
   // Cards still open and close so the settings can be read.
   fireEvent.click(screen.getByRole("button", { name: /^点按/ }));
   expect(screen.queryByRole("group", { name: "快捷键" })).toBeNull();
   expect(screen.getByRole("complementary").textContent).not.toMatch(/层/);
 });
 
-it("shows layer actions from the file read-only and replaces them only after confirming", async () => {
+it("shows a layer action of a 长按 from the file read-only and deletes it only after confirming", async () => {
   const layered: Profile = {
     schemaVersion: 1,
     name: "Layered",
@@ -395,6 +402,8 @@ it("shows layer actions from the file read-only and replaces them only after con
   fireEvent.click(hold);
   expect(screen.getByText("切换按键组（在配置文件中设置）")).toBeDefined();
   expect(screen.queryByTestId("action-type")).toBeNull();
+  // A 长按 cannot be turned into a shortcut: the editor no longer sets one.
+  expect(screen.queryByRole("button", { name: "改用快捷键…" })).toBeNull();
   // Removing it asks first: the editor cannot set it again.
   fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
   expect(screen.getByText(/^此按键的长按当前会切换按键组。/)).toBeDefined();
@@ -402,10 +411,6 @@ it("shows layer actions from the file read-only and replaces them only after con
   fireEvent.click(screen.getByRole("button", { name: "取消" }));
   expect(base(editor)?.leftshoulder?.hold?.type).toBe("layer");
   expect(screen.queryByText(/^此按键的长按当前会切换按键组。/)).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "改用快捷键…" }));
-  expect(base(editor)?.leftshoulder?.hold?.type).toBe("layer");
-  fireEvent.click(screen.getByRole("button", { name: "改用快捷键" }));
-  expect(base(editor)?.leftshoulder?.hold).toEqual({ type: "keys", keys: "" });
   expect(editor.getState().draft?.layers.alt).toEqual(layered.layers.alt);
   expect(screen.getByRole("complementary").textContent).not.toMatch(/层/);
 });
@@ -438,7 +443,9 @@ it("removes a layer action from the file only after confirming", async () => {
     press: { type: "keys", keys: "F13" },
   });
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(document.activeElement).toBe(screen.getByTestId("add-gesture"));
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: /^点按/ }),
+  );
 });
 
 it("summarises the parts of a layered file in one notice", async () => {
@@ -482,7 +489,7 @@ const switching: Profile = {
   },
 };
 
-it("shows a profile switch from the file locked and replaces it only after confirming", async () => {
+it("shows a profile switch of a 长按 from the file read-only and deletes it only after confirming", async () => {
   const { editor } = await setup(switching, "leftshoulder");
   act(() =>
     editor.setState({
@@ -502,10 +509,13 @@ it("shows a profile switch from the file locked and replaces it only after confi
   );
   expect(summary?.getAttribute("title")).toBe("切换到「Photo」");
   fireEvent.click(hold);
-  const locked = screen.getByTestId("locked-action");
-  expect(locked.textContent).toContain("切换到「Photo」（在配置文件中设置）");
-  expect(locked.textContent).toContain("此动作无法在界面中修改，将原样保留。");
+  const readOnly = screen.getByTestId("readonly-mapping");
+  expect(readOnly.textContent).toContain("切换到「Photo」（在配置文件中设置）");
+  expect(readOnly.textContent).toContain(
+    "此动作无法在界面中修改，将原样保留。",
+  );
   expect(screen.queryByTestId("action-type")).toBeNull();
+  expect(screen.queryByRole("button", { name: "改用快捷键…" })).toBeNull();
   // The label suggestion describes the first mapping, as the chip does.
   expect(
     screen.getByRole("textbox", { name: "功能" }).getAttribute("placeholder"),
@@ -519,22 +529,29 @@ it("shows a profile switch from the file locked and replaces it only after confi
     type: "profile",
     profile: "photo",
   });
+  expect(base(editor)?.rightshoulder).toEqual(
+    switching.layers.base.rightshoulder,
+  );
+  expect(screen.getByRole("complementary").textContent).not.toMatch(/层/);
+});
+
+it("shows a profile switch of a 点按 from the file locked and replaces it only after confirming", async () => {
+  const { editor } = await setup(switching, "rightshoulder");
   fireEvent.click(screen.getByRole("button", { name: "改用快捷键…" }));
   const replace = screen.getByRole("dialog", { name: "改用快捷键？" });
-  expect(replace.textContent).toContain("此按键的长按当前会切换到「Photo」。");
-  expect(base(editor)?.leftshoulder?.hold?.type).toBe("profile");
+  expect(replace.textContent).toContain("此按键的点按当前会切换到「sketch」。");
+  expect(base(editor)?.rightshoulder?.press?.type).toBe("profile");
   fireEvent.click(within(replace).getByRole("button", { name: "改用快捷键" }));
-  expect(base(editor)?.leftshoulder?.hold).toEqual({ type: "keys", keys: "" });
+  expect(base(editor)?.rightshoulder?.press).toEqual({
+    type: "keys",
+    keys: "",
+  });
   // The new action offers a shortcut or a script.
   expect(
     within(screen.getByTestId("action-type"))
       .getAllByRole("radio")
       .map((radio) => radio.textContent),
   ).toEqual(["快捷键", "脚本"]);
-  expect(base(editor)?.rightshoulder).toEqual(
-    switching.layers.base.rightshoulder,
-  );
-  expect(screen.getByRole("complementary").textContent).not.toMatch(/层/);
 });
 
 it("removes a profile switch from the file only after confirming", async () => {
@@ -754,9 +771,9 @@ it("does not suggest a mapping for a key the script owns", async () => {
   expect(screen.getByTestId("script-ownership").textContent).toBe("S");
   expect(screen.getByText("此按键的输入先由脚本处理。")).toBeDefined();
   expect(screen.queryByRole("group", { name: "快捷键" })).toBeNull();
-  // Only 添加其他动作 is there, with no sentence about it.
+  // No empty 点按 is offered, with no sentence about it.
   expect(screen.queryByRole("button", { name: /^点按/ })).toBeNull();
-  expect(screen.getByTestId("add-gesture")).toBeDefined();
+  expect(screen.queryByTestId("add-gesture")).toBeNull();
   expect(document.querySelector(".drawer-empty")).toBeNull();
 });
 
@@ -899,9 +916,7 @@ it("shows a block from the file and offers mappings only after unblocking", asyn
   );
   // A blocked binding cannot have actions, so nothing invites one.
   expect(screen.queryByRole("group", { name: "快捷键" })).toBeNull();
-  expect(
-    (screen.getByTestId("add-gesture") as HTMLButtonElement).disabled,
-  ).toBe(true);
+  expect(screen.queryByRole("button", { name: /^点按/ })).toBeNull();
   expect(screen.getByText(/^此按键已屏蔽。/)).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "取消屏蔽" }));
   expect(base(editor)?.north).toBeUndefined();
@@ -1062,7 +1077,7 @@ it("edits the stick's press as an ordinary key: label, mappings and menu", async
   ).toEqual(["复制此按键的设置", "粘贴…", "清空此按键…"]);
 });
 
-it("starts the stick's press afresh after the key was cleared and the other cell was visited", async () => {
+it("keeps the stick's empty press card after the key was cleared", async () => {
   const cards = () =>
     [...document.querySelectorAll(".drawer-gesture-head")].map(
       (head) => head.querySelector(".drawer-gesture-name")?.textContent,
@@ -1084,10 +1099,9 @@ it("starts the stick's press afresh after the key was cleared and the other cell
   fireEvent.click(screen.getByRole("menuitem", { name: "清空此按键…" }));
   fireEvent.click(screen.getByRole("button", { name: "清空" }));
   expect(base(editor)?.leftstick).toBeUndefined();
-  // The cleared key has no empty 点按 ...
-  expect(cards()).toEqual([]);
-  // ... and visiting the stick's other cell and coming back starts it afresh,
-  // as opening any other key would: both cells edit the same binding.
+  // The cleared key keeps its empty 点按, also after the other cell was
+  // visited: both cells edit the same binding.
+  expect(cards()).toEqual(["点按"]);
   rerender("leftstick");
   rerender("leftstick.press");
   expect(cards()).toEqual(["点按"]);
