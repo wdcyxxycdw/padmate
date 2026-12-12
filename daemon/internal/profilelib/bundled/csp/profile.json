@@ -158,7 +158,8 @@
         "label": "吸管",
         "press": {
           "type": "keys",
-          "keys": "I"
+          "keys": "I",
+          "mode": "hold"
         }
       }
     }
