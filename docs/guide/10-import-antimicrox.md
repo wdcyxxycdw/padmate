@@ -29,11 +29,11 @@ Click “Open profile” to open the new profile. Press Esc or click the close b
 - Settings of sticks, triggers and the D-pad: in AntiMicroX every set has its own, while in padmate the whole profile has one. The import uses set 1's, and differences in other sets are listed in the report.
 - A setting in set 1 that holds View or Menu to change sets is imported as the function key's set of keys. The function key is Menu by default, so bindings on Menu do not take effect by default, and the report says so. You choose the function key for each controller in “Settings”, under “Controllers”.
 - One set is imported as one layer. The app edits only the base layer, and other layers can only be changed in the file; see [Layers and the function key](03-layers-and-function-keys.md). In the layer that is held to change sets, keys without a binding are blocked, because a set in AntiMicroX replaces everything.
-- A setting that cycles to the next action on every press is imported as double tap up to four taps, provided its reset time is at most 1000 ms; otherwise only the first step is kept. The app shows only “Tap”, “Hold” and “Double tap”; triple and quadruple taps work as usual but can only be changed in the profile file. With a double tap, the action of a single tap fires only once it is certain there is no second press.
+- A setting that cycles to the next action on every press is imported as double tap up to four taps, provided its reset time is at most 1000 ms; otherwise only the first step is kept. These gestures work as usual, but the key drawer cannot add them: a double tap shows read-only and can be deleted, and triple and quadruple taps are not shown and can only be changed in the profile file. With a double tap, the action of a single tap fires only once it is certain there is no second press.
 - Key codes are imported for a US keyboard. A character that needs Shift, for example `!`, is written as `Shift+1`. Navigation keys of the numeric keypad are imported as digit keys, which only match with NumLock on. Keys with no counterpart, such as F25 and above, browser keys and launch keys, are dropped.
 
 ## What to check after importing
 
 1. Read “Dropped” and “Approximate” in the report.
 2. Look at each key on the “Mapping” page and check that the shortcuts are right.
-3. Try a few keys on the controller, especially hold and double tap. A shortcut that AntiMicroX kept down while you held the key is imported as “Hold”, so it behaves as before.
+3. Try a few keys on the controller, especially long presses and double taps (a long press imported from AntiMicroX shows read-only in the key drawer). A shortcut that AntiMicroX kept down while you held the key is imported with “Hold” chosen under the shortcut, so it behaves as before.

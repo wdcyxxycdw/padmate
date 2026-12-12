@@ -252,7 +252,7 @@ it("lets a locked stick be read but not edited", async () => {
   expect(
     isDisabled(within(card).getByRole("button", { name: "录入快捷键" })),
   ).toBe(true);
-  expect(isDisabled(within(card).getByTestId("add-gesture"))).toBe(true);
+  expect(within(card).queryByTestId("add-gesture")).toBeNull();
   expect(isDisabled(screen.getByRole("spinbutton", { name: "死区" }))).toBe(
     true,
   );

@@ -15,11 +15,13 @@ test.use({ actionTimeout: 15000 });
 /** The name of the fake controller. */
 const FAKE_PAD = "padmate IPC fake gamepad";
 
-// config.json's timing and emergency combo apply without a restart.
-// The window is in front, so a press is only previewed (output.preview).
+// config.json's timing applies, and Settings has no rows for it (the hold and
+// multi-tap times are set in the file, and per profile where a profile has a
+// 长按 or 双击). The window is in front, so a press is only previewed
+// (output.preview).
 
 // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured fixture parameter.
-test("触发长按时间 saved in Settings applies to the next long press at once", async ({}, info) => {
+test("a long-press delay in config.json still applies, and Settings has no row for it", async ({}, info) => {
   const f = await fixture();
   const data = join(f.path, "data");
   await writeFile(
@@ -69,30 +71,24 @@ test("触发长按时间 saved in Settings applies to the next long press at onc
     await expect.poll(previews).toEqual(["F13"]);
 
     await page.getByRole("button", { name: "设置", exact: true }).click();
-    const hold = page.getByRole("textbox", { name: "触发长按时间" });
-    await expect(hold).toHaveValue("60000");
-    await expect(hold).toHaveAttribute("placeholder", "250");
-    await expect(page.getByText("按住超过这个时间算长按")).toHaveCount(0);
-    await hold.fill("50");
-    await hold.press("Enter");
-    await expect
-      .poll(async () =>
-        JSON.parse(await readFile(join(data, "config.json"), "utf8")),
-      )
-      .toEqual({
-        schemaVersion: 0,
-        enabled: false,
-        timing: { holdMs: 50 },
-      });
-    await expect(page.getByText("部分设置需重启 padmate 后生效。")).toHaveCount(
+    await expect(
+      page.getByRole("heading", { name: "设置", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "触发长按时间" }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "连击间隔" })).toHaveCount(
       0,
     );
     await page.screenshot({ path: info.outputPath("settings-timing.png") });
-
-    // The same long press is a hold now, without a restart.
-    await rpc(f, "fake.press", { control: "west" });
-    await expect.poll(previews).toEqual(["F13", "F14"]);
-    await rpc(f, "fake.release", { control: "west" });
+    // The file is as it was.
+    expect(
+      JSON.parse(await readFile(join(data, "config.json"), "utf8")),
+    ).toEqual({
+      schemaVersion: 0,
+      enabled: false,
+      timing: { holdMs: 60000 },
+    });
   } finally {
     await cleanup(f, app);
   }
@@ -326,20 +322,18 @@ test("a repaired settings file keeps its valid settings and resets the combo tha
     await expect(page.getByText("无法读取设置文件")).toHaveCount(0);
     await expect(
       page.getByRole("textbox", { name: "触发长按时间" }),
-    ).toHaveValue("320");
+    ).toHaveCount(0);
     // The combo that had the error is the default again, in the daemon and
     // on the page: two buttons, not the one that was written.
     const status = (await rpc(f, "status.get")) as StatusResult;
     expect(status.combos?.[0]?.buttons.length).toBeGreaterThanOrEqual(2);
     await page.screenshot({ path: info.outputPath("settings-repaired.png") });
-    // Editing still works on the repaired file.
-    await page.getByRole("textbox", { name: "触发长按时间" }).fill("400");
-    await page.getByRole("textbox", { name: "触发长按时间" }).press("Enter");
+    // The repair kept the valid timing in the file.
     await expect
       .poll(async () =>
         JSON.parse(await readFile(join(data, "config.json"), "utf8")),
       )
-      .toMatchObject({ timing: { holdMs: 400 } });
+      .toMatchObject({ timing: { holdMs: 320 } });
   } finally {
     await cleanup(f, app);
   }

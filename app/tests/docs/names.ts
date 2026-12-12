@@ -31,7 +31,6 @@ export const names: Name[] = [
   ["按下", "Press"],
   ["录入快捷键", "Capture shortcut"],
   ["请按下快捷键…", "Press a shortcut…"],
-  ["添加其他动作", "Add another action"],
   ["增加动作序列", "Add action sequence"],
   ["快捷键", "Shortcut"],
   ["等待", "Wait"],

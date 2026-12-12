@@ -335,3 +335,47 @@ export function isClearedInherited(
   );
   return !!written && !hasSettings(written[1]) && hasSettings(up?.[1]);
 }
+
+/** Every binding of a profile's layers, common bindings and function set. */
+function allBindings(profile: Profile): ProfileBinding[] {
+  const whole = withNewFunctionSet(profile);
+  return [
+    ...Object.values(whole.layers),
+    ...(whole.common ? [whole.common] : []),
+    ...(whole.functionSet ? [whole.functionSet] : []),
+  ].flatMap((layer) =>
+    Object.entries(layer ?? {}).flatMap(([control, binding]) =>
+      control !== "color" && isObject(binding)
+        ? [binding as ProfileBinding]
+        : [],
+    ),
+  );
+}
+
+/**
+ * Whether the profile-level long-press delay and multi-tap window act on
+ * anything: a binding of the profile, or of the parent it extends, has what
+ * they wait for, or the profile's own timing sets the value. The settings
+ * dialog shows a field only then (the values in the file stay either way).
+ */
+export function profileTimingUse(
+  profile: Profile,
+  parent?: ParentProfile | null,
+): { holdMs: boolean; multiTapMs: boolean } {
+  const held = parentOf(profile, parent)?.profile;
+  const bindings = [
+    ...allBindings(profile),
+    ...(held ? allBindings(held) : []),
+  ];
+  return {
+    holdMs:
+      profile.timing?.holdMs !== undefined ||
+      bindings.some((binding) => !!binding.hold),
+    multiTapMs:
+      profile.timing?.multiTapMs !== undefined ||
+      bindings.some(
+        (binding) =>
+          !!(binding.doubleTap || binding.tripleTap || binding.quadTap),
+      ),
+  };
+}

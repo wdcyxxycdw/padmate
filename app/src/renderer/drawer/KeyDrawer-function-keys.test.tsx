@@ -208,27 +208,22 @@ it("starts the fields over when the view changes with the drawer open", async ()
   const { editor } = await setup("north", "normal");
   // A timing field left with a value out of range keeps the text and the error.
   fireEvent.click(screen.getByText("高级"));
-  const hold = screen.getByRole("textbox", { name: "触发长按时间（ms）" });
+  const hold = screen.getByRole("textbox", { name: "点按时长（ms）" });
   fireEvent.change(hold, { target: { value: "1e" } });
   fireEvent.blur(hold);
   expect(hold.getAttribute("aria-invalid")).toBe("true");
-  // A gesture picked from the menu is a draft card, not yet in the file.
-  fireEvent.click(screen.getByTestId("add-gesture"));
-  fireEvent.click(screen.getByRole("menuitem", { name: /^长按/ }));
-  expect(screen.getByRole("button", { name: /^长按/ })).toBeTruthy();
   // Text typed in the label field and not committed.
   const label = screen.getByRole("textbox", { name: "功能" });
   fireEvent.change(label, { target: { value: "Draft" } });
   act(() => editor.getState().setView("function"));
   // The function set is another binding: none of it is carried over.
   const next = screen.getByRole("textbox", {
-    name: "触发长按时间（ms）",
+    name: "点按时长（ms）",
     hidden: true,
   }) as HTMLInputElement;
   expect(next.value).toBe("");
   expect(next.getAttribute("aria-invalid")).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(screen.queryByRole("button", { name: /^长按/ })).toBeNull();
   expect(
     (
       screen.getByRole("textbox", {
@@ -414,7 +409,7 @@ it("starts the direction cards of a stick over when the view changes", async () 
   expect(card).not.toBeNull();
   fireEvent.click(within(card).getByText("高级"));
   const hold = within(card).getByRole("textbox", {
-    name: "触发长按时间（ms）",
+    name: "点按时长（ms）",
   });
   fireEvent.change(hold, { target: { value: "1e" } });
   fireEvent.blur(hold);

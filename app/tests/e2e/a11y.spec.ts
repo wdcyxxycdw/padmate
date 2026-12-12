@@ -130,9 +130,6 @@ test("axe finds nothing in the real window, state by state", async ({}, info) =>
     await page.getByTestId("add-step").click();
     await page.getByRole("menuitem", { name: "快捷键" }).click();
     await check("drawer: a sequence of a shortcut, a wait and a shortcut");
-    await page.getByTestId("add-gesture").click();
-    await check("drawer: menu of 添加其他动作");
-    await page.keyboard.press("Escape");
     await page.getByTestId("key-actions").click();
     await check("drawer: the menu of the key");
     await page.getByRole("menuitem", { name: /清空/ }).click();
@@ -400,7 +397,6 @@ test("under forced colors every state a person must tell apart still differs", a
     // Buttons keep an edge, as the style says (none of them is a bare fill).
     for (const button of [
       page.getByRole("button", { name: "录入快捷键" }).first(),
-      page.getByTestId("add-gesture"),
     ]) {
       const edge = await button.evaluate((element) => {
         const style = getComputedStyle(element);

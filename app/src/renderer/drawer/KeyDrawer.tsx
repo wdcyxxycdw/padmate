@@ -280,14 +280,6 @@ export function KeyDrawer({
   const [clipboard, setClipboard] = useState(() => keyClipboard);
   const [copiedFor, setCopiedFor] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirmation | null>(null);
-  // The key whose mappings were cleared from the menu has none, as after the
-  // last one is deleted: it shows no empty 点按 (ADR-0013). Opening another
-  // key and coming back starts it afresh. A stick's two cells edit the same
-  // binding but are two selections, so this follows the selection.
-  const [cleared, setCleared] = useState<string | null>(null);
-  const keyId = `${view}:${control}`;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the drawer switches key or view
-  useEffect(() => setCleared(null), [keyId]);
 
   // Opening the drawer moves focus to its heading, so keyboard users land in
   // the drawer and not on the chip list before it. Switching keys while it is
@@ -444,7 +436,6 @@ export function KeyDrawer({
                 danger: true,
                 disabled: locked || !hasSettings,
                 onSelect: () => {
-                  setCleared(keyId);
                   setBinding(undefined);
                 },
               },
@@ -663,9 +654,7 @@ export function KeyDrawer({
                   disabled={locked}
                   registrations={keyScripts.visible}
                   suggestPress={
-                    keyScripts.owners.length === 0 &&
-                    !state.readOnly &&
-                    cleared !== keyId
+                    keyScripts.owners.length === 0 && !state.readOnly
                   }
                   advanced={otherScopes}
                 >
@@ -718,7 +707,6 @@ export function KeyDrawer({
                       ? confirm.payload
                       : withoutMinRate(confirm.payload)
                     : undefined;
-                if (confirm.kind === "clear") setCleared(keyId);
                 edit(setBaseBinding(profile, confirm.control, pasted));
                 setConfirm(null);
               }}

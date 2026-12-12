@@ -2,53 +2,37 @@
 
 [中文](02-mappings.zh-CN.md)
 
-A mapping decides what a key does, and when. One key can have several mappings, each doing its own thing.
+A mapping decides what a key does when you press it.
 
-## The three mappings
+## “Tap”
 
-In the key drawer, click “Add another action”. The menu lists the kinds this key does not use yet.
+In the key drawer, a key has one mapping, “Tap”. It is always there, empty until you capture a shortcut (see [The controller picture and the key drawer](01-controller-and-drawer.md)). It fires the moment you press the controller key.
 
-| Mapping | When it fires |
-|---|---|
-| “Tap” | You press the controller key once. |
-| “Hold” | You hold it longer than the “Long-press delay”. It fires as soon as the time is up, without waiting for release. |
-| “Double tap” | You press it twice in a row. |
+Click “Remove this mapping” to clear it. A key with no mapping sends nothing.
 
-A new key has one empty “Tap”, and you only need to capture a shortcut. To give a key two uses, the usual way is to add “Hold”: a tap sends one shortcut, and holding sends another.
+## Keep the shortcut down or send it once
 
-Click “Remove this mapping” on the card of a mapping to remove that kind. Every kind can be removed. A key with no mapping sends nothing.
+Whether the shortcut stays down while you hold the controller key depends on the shortcut: Shift, Ctrl, Alt, Win, Space and mouse buttons stay down for as long as you hold the controller key (this suits the hand tool, Space, which only works while held); every other shortcut, such as Ctrl+Z or B, is sent once per press, and holding the controller key does not repeat it.
 
-## When “Tap” fires
-
-padmate chooses automatically, depending on whether the key has other mappings:
-
-- With only “Tap”, it fires the moment you press the controller key. Whether the shortcut stays down while you hold the key depends on the shortcut: Shift, Ctrl, Alt, Win, Space and mouse buttons stay down for as long as you hold the controller key (this suits the hand tool, Space, which only works while held); every other shortcut, such as Ctrl+Z or B, is sent once per press, and holding the controller key does not repeat it. Under the shortcut, a choice between “Tap” and “Hold” shows which of the two applies and lets you change it for that key. Here “Hold” means keeping the shortcut down while you hold the controller key; it is not the “Hold” mapping.
-- With “Hold” or “Double tap” too, “Tap” fires only when you release the controller key, and sends one press and release. A shortcut of modifiers only then does not stay down, and “Latch” stops working. For such uses, give the key only “Tap”.
+Under the shortcut, a choice between “Tap” and “Hold” shows which of the two applies and lets you change it for that key. Here “Hold” only means keeping the shortcut down while you hold the controller key.
 
 ## What a mapping does
 
-Each mapping has an “Action type”: “Shortcut” sends a shortcut (for capturing, see [The controller picture and the key drawer](01-controller-and-drawer.md)), and “Script” is covered in [Scripts](08-scripts.md).
+A mapping has an “Action type”: “Shortcut” sends a shortcut, and “Script” is covered in [Scripts](08-scripts.md).
 
-After “Hold” fires, the shortcut stays down until you release the controller key. “Double tap” sends one press and release.
+## Gestures written in the file
+
+Profiles written by hand or imported can also give a key a long press, a double tap, a triple tap, a quadruple tap or a release action. They all keep working. The key drawer cannot add them: a long press and a “Double tap” show as read-only cards marked as set in the profile file, and can be deleted after a confirmation; the others are not shown, and are kept when you edit other things. See [Importing from AntiMicroX](10-import-antimicrox.md).
+
+With a long press or a double tap on a key, “Tap” fires only when you release the controller key, and sends one press and release. A shortcut of modifiers only then does not stay down, and “Latch” stops working. Deleting the long press or the double tap restores the instant “Tap”.
 
 ## Adjusting the times
 
-The times can be set in three places, widest first:
+“Advanced” in the key drawer has “Tap duration” and “Tap gap”: how long a tap is held and the gap between two taps. The defaults are 20 ms each, and together they limit one key to at most 25 taps per second. “Profile settings…” has the same two for the whole profile, and when a value is empty the profile's is used.
 
-1. On the “Settings” page, “Key timing”: for all profiles, with the “Long-press delay” and the “Multi-tap window”.
-2. In “Profile settings…”, “Key timing”: for this profile only, and “Advanced” there also has “Tap duration” and “Tap gap”.
-3. “Advanced” in the key drawer: for this key only, with all four.
+The “Long-press delay” (default 250 ms) and the “Multi-tap window” (default 220 ms) matter only to the gestures above, so they show up only where they apply: in the key drawer, on a key that has a long press (or a double tap, triple tap or quadruple tap) or sets a value; in “Profile settings…”, when the profile has such a key or sets a value. A value set in the profile file, or for all profiles in config.json, is kept and applies even when it is not shown.
 
-When a value is empty, the one above it is used. The defaults are 250 ms for the long-press delay, 220 ms for the multi-tap window, and 20 ms each for the tap duration and the tap gap. The last two are how long a tap is held and the gap between two taps; together they limit one key to at most 25 taps per second.
-
-## Interrupting the decision
-
-With “Hold” together with “Tap” (or “Double tap”), you may press another key while padmate is still waiting. On a key with “Hold”, “Advanced” has “When another key is pressed before a hold”, which decides what happens:
-
-- “Automatic” (the default): if the hold is a lone modifier or switches the key set, it works as “Prefer hold”; otherwise it works as “Balanced”.
-- “Prefer hold”: if another key is pressed while waiting, this key counts as held at once.
-- “Balanced”: this key counts as held only if another key was pressed and released while waiting.
-- “Time only”: only the time counts.
+On a key with a long press, “Advanced” also has “When another key is pressed before a hold”, which decides what happens if you press another key while padmate is still waiting: “Automatic” (the default), “Prefer hold”, “Balanced” or “Time only”. Automatic treats a lone modifier or a key-set switch as “Prefer hold” and everything else as “Balanced”.
 
 ## Latch and haptic
 

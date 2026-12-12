@@ -3,7 +3,7 @@ import { useStore } from "zustand";
 import type { ProfileTiming } from "../../../shared/generated/schema";
 import { resolveTiming } from "../../editor/editor-model";
 import type { EditorStore } from "../../editor/editor-store";
-import { parentOf } from "../../editor/inheritance";
+import { parentOf, profileTimingUse } from "../../editor/inheritance";
 import {
   defaultProfileName,
   isDefaultProfile,
@@ -103,6 +103,9 @@ export function ProfileSettingsDialog({
   const up = parentOf(profile, state.parent);
   const global = resolveTiming(state.globalTiming, up?.profile.timing);
   const locked = !!state.readOnly || state.busy;
+  // The long-press delay and the multi-tap window act only on a 长按 or
+  // 双击 (the editor does not create them, a file may have them).
+  const use = profileTimingUse(profile, state.parent);
   const setTiming = (key: keyof ProfileTiming, value: number | undefined) => {
     const timing: ProfileTiming = { ...profile.timing, [key]: value };
     if (value === undefined) delete timing[key];
@@ -159,29 +162,35 @@ export function ProfileSettingsDialog({
             state.edit({ ...profile, name: next }, { history: false })
           }
         />
-        <section>
-          <h3 className="section-title">
-            {tx(language, "按键判定", "Key timing")}
-          </h3>
-          <div className="card">
-            <TimingRow
-              label={tx(language, "触发长按时间", "Long-press delay")}
-              hint={hint("holdMs")}
-              value={profile.timing?.holdMs}
-              placeholder={global.holdMs}
-              language={language}
-              onChange={(value) => setTiming("holdMs", value)}
-            />
-            <TimingRow
-              label={tx(language, "连击间隔", "Multi-tap window")}
-              hint={hint("multiTapMs")}
-              value={profile.timing?.multiTapMs}
-              placeholder={global.multiTapMs}
-              language={language}
-              onChange={(value) => setTiming("multiTapMs", value)}
-            />
-          </div>
-        </section>
+        {(use.holdMs || use.multiTapMs) && (
+          <section>
+            <h3 className="section-title">
+              {tx(language, "按键判定", "Key timing")}
+            </h3>
+            <div className="card">
+              {use.holdMs && (
+                <TimingRow
+                  label={tx(language, "触发长按时间", "Long-press delay")}
+                  hint={hint("holdMs")}
+                  value={profile.timing?.holdMs}
+                  placeholder={global.holdMs}
+                  language={language}
+                  onChange={(value) => setTiming("holdMs", value)}
+                />
+              )}
+              {use.multiTapMs && (
+                <TimingRow
+                  label={tx(language, "连击间隔", "Multi-tap window")}
+                  hint={hint("multiTapMs")}
+                  value={profile.timing?.multiTapMs}
+                  placeholder={global.multiTapMs}
+                  language={language}
+                  onChange={(value) => setTiming("multiTapMs", value)}
+                />
+              )}
+            </div>
+          </section>
+        )}
         <Disclosure
           title={tx(language, "高级", "Advanced")}
           summary={tx(

@@ -17,6 +17,19 @@ import { ProfileSettingsDialog } from "./ProfileSettingsDialog";
 afterEach(cleanup);
 
 const base: Profile = { schemaVersion: 1, name: "Paint", layers: { base: {} } };
+/** A profile with a 长按 and a 双击, the gestures the two delays act on. */
+const gestures: Profile = {
+  ...base,
+  layers: {
+    base: {
+      south: {
+        tap: { type: "keys", keys: "F13" },
+        hold: { type: "keys", keys: "F14" },
+        doubleTap: { type: "keys", keys: "F15" },
+      },
+    },
+  },
+};
 
 /** An editor on a profile document, with the dialog open on it. */
 async function open(
@@ -63,22 +76,112 @@ describe("配置设置 holds the name and the timing only (ADR-0015)", () => {
       expect(screen.queryByText(name)).toBeNull();
   });
 
-  it("keeps 名称 and the timing rows as they were", async () => {
+  it("keeps 名称 and the tap times, and shows the two delays only for a profile that has what they act on", async () => {
     await open();
-    const headings = screen
-      .getAllByRole("heading")
-      .map((heading) => heading.textContent);
-    expect(headings).toEqual(["配置设置", "按键判定"]);
+    expect(
+      screen.getAllByRole("heading").map((heading) => heading.textContent),
+    ).toEqual(["配置设置"]);
     expect(screen.getByRole("textbox", { name: "名称" })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "触发长按时间" })).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "连击间隔" })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "触发长按时间" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "连击间隔" })).toBeNull();
     // 高级 holds the two tap times.
     expect(screen.getByText("高级")).toBeTruthy();
     expect(screen.getByText("点按时长 · 点按间隔")).toBeTruthy();
+    cleanup();
+    await open(gestures);
+    expect(
+      screen.getAllByRole("heading").map((heading) => heading.textContent),
+    ).toEqual(["配置设置", "按键判定"]);
+    expect(screen.getByRole("textbox", { name: "触发长按时间" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "连击间隔" })).toBeTruthy();
   });
 
+  it.each<[string, Profile, boolean, boolean]>([
+    [
+      "a 长按 in a layer",
+      {
+        ...base,
+        layers: { base: { south: { hold: { type: "keys", keys: "A" } } } },
+      },
+      true,
+      false,
+    ],
+    [
+      "a 三击 in a layer",
+      {
+        ...base,
+        layers: { base: { south: { tripleTap: { type: "keys", keys: "A" } } } },
+      },
+      false,
+      true,
+    ],
+    [
+      "a 四击 in a layer",
+      {
+        ...base,
+        layers: { base: { south: { quadTap: { type: "keys", keys: "A" } } } },
+      },
+      false,
+      true,
+    ],
+    [
+      "a 双击 in the shared bindings",
+      {
+        ...base,
+        common: { south: { doubleTap: { type: "keys", keys: "A" } } },
+      },
+      false,
+      true,
+    ],
+    [
+      "a 长按 in the function set",
+      {
+        ...base,
+        functionSet: { south: { hold: { type: "keys", keys: "A" } } },
+      },
+      true,
+      false,
+    ],
+    [
+      "only a 点按",
+      {
+        ...base,
+        layers: { base: { south: { press: { type: "keys", keys: "A" } } } },
+      },
+      false,
+      false,
+    ],
+    [
+      "a long-press value of the file",
+      { ...base, timing: { holdMs: 500 } },
+      true,
+      false,
+    ],
+    [
+      "a multi-tap value of the file",
+      { ...base, timing: { multiTapMs: 250 } },
+      false,
+      true,
+    ],
+    [
+      "only a tap value of the file",
+      { ...base, timing: { tapPressMs: 40 } },
+      false,
+      false,
+    ],
+  ])(
+    "shows the two delays by what the profile has: %s",
+    async (_, profile, hold, multi) => {
+      await open(profile);
+      expect(!!screen.queryByRole("textbox", { name: "触发长按时间" })).toBe(
+        hold,
+      );
+      expect(!!screen.queryByRole("textbox", { name: "连击间隔" })).toBe(multi);
+    },
+  );
+
   it("is in English when the language is", async () => {
-    await open(base, "en");
+    await open(gestures, "en");
     expect(screen.queryByRole("heading", { name: "Feedback" })).toBeNull();
     expect(screen.queryAllByRole("switch")).toHaveLength(0);
     expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
@@ -140,7 +243,7 @@ describe("配置设置 holds the name and the timing only (ADR-0015)", () => {
 
   it("drops a feedback object that only held the retired switches when an edit saves it", async () => {
     const { api } = await open({
-      ...base,
+      ...gestures,
       feedback: { rumble: false, lowBattery: false },
     });
     const field = screen.getByRole("textbox", { name: "触发长按时间" });
@@ -198,7 +301,7 @@ describe("a file that has extends (ADR-0013)", () => {
     expect(screen.queryByText("Photo")).toBeNull();
     expect(
       screen.getAllByRole("heading").map((heading) => heading.textContent),
-    ).toEqual(["配置设置", "按键判定"]);
+    ).toEqual(["配置设置"]);
   });
 
   it("has none in English either", async () => {
@@ -229,11 +332,12 @@ describe("a file that has extends (ADR-0013)", () => {
 
   it("shows the timing it takes from the parent in the empty fields, without naming it", async () => {
     const { editor } = await openWith({ ...base, extends: "photo" });
-    // The parent sets the long-press delay, not the multi-tap window.
+    // The parent has a 长按 and a 双击 and sets the long-press delay, not the
+    // multi-tap window.
     editor.setState({
       parent: {
         id: "photo",
-        profile: { ...base, name: "Photo", timing: { holdMs: 333 } },
+        profile: { ...gestures, name: "Photo", timing: { holdMs: 333 } },
       },
     });
     await waitFor(() =>
@@ -259,7 +363,7 @@ describe("a file that has extends (ADR-0013)", () => {
     editor.setState({
       parent: {
         id: "photo",
-        profile: { ...base, name: "Photo", timing: { holdMs: 333 } },
+        profile: { ...gestures, name: "Photo", timing: { holdMs: 333 } },
       },
     });
     await waitFor(() =>

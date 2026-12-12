@@ -10,7 +10,7 @@ For Windows 10 and 11 (x64).
 
 ## Features
 
-- **Button mapping**: Each button can have separate mappings for a tap, a hold and a double tap. Keyboard keys, the mouse and simple macros are supported.
+- **Button mapping**: Each button maps to a shortcut or a script, sent as a tap or kept down while the button is held. Keyboard keys, the mouse and simple macros are supported.
 - **Function key**: Combine the function key with another button to give the controller more shortcuts.
 - **Sticks and triggers**: A stick can act as a knob or a mouse; a trigger works as a button and can have two stages.
 - **Profiles per app**: Each app can have its own profile, which switches automatically with the foreground app.

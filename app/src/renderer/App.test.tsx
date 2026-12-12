@@ -815,63 +815,27 @@ describe("settings page", () => {
     expect(screen.queryByText("重启后生效")).toBeNull();
   });
 
-  it("saves the hold and multi-tap times when a field is left", async () => {
+  it("has no rows for the hold and multi-tap times, and keeps those of the file when another setting is saved", async () => {
     const app = setup({
       config: {
-        text: '{"schemaVersion":0,"timing":{"multiTapMs":300}}',
+        text: '{"schemaVersion":0,"timing":{"holdMs":400,"multiTapMs":300}}',
         revision: "rev",
       },
     });
     await openPage("设置");
-    const hold = screen.getByRole("textbox", {
-      name: "触发长按时间",
-    }) as HTMLInputElement;
-    const multi = screen.getByRole("textbox", {
-      name: "连击间隔",
-    }) as HTMLInputElement;
-    // Empty is the built-in default, which the placeholder shows.
-    expect(hold.value).toBe("");
-    expect(hold.placeholder).toBe("250");
-    expect(multi.value).toBe("300");
-    expect(multi.placeholder).toBe("220");
-    // The hold time has no helper line under it.
-    const holdRow = hold.closest(".row") as HTMLElement;
-    expect(holdRow.querySelector(".row-hint")).toBeNull();
-    expect(hold.getAttribute("aria-describedby")).toBeNull();
-    expect(screen.queryByText("按住超过这个时间算长按")).toBeNull();
-    expect(screen.getByText("两次点按的间隔在此时间内视为连击")).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "触发长按时间" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "连击间隔" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "按键判定" })).toBeNull();
+    fireEvent.click(
+      screen.getByRole("switch", { name: "在 padmate 窗口中也发送按键" }),
+    );
     const put = vi.mocked(app.api.putConfig);
-
-    fireEvent.change(hold, { target: { value: "400" } });
-    expect(put).not.toHaveBeenCalled();
-    fireEvent.blur(hold);
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     expect(JSON.parse(put.mock.calls[0]?.[0] as string)).toEqual({
       schemaVersion: 0,
-      timing: { multiTapMs: 300, holdMs: 400 },
+      timing: { holdMs: 400, multiTapMs: 300 },
+      output: { sendToOwnWindow: true },
     });
-    await screen.findByText("已自动保存");
-
-    // Enter saves too; empty removes the value.
-    fireEvent.change(multi, { target: { value: "" } });
-    fireEvent.keyDown(multi, { key: "Enter" });
-    await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
-    expect(JSON.parse(put.mock.calls[1]?.[0] as string)).toEqual({
-      schemaVersion: 0,
-      timing: { holdMs: 400 },
-    });
-
-    // Out of range, not a whole number (a stray key), or the saved value
-    // again: nothing is written, and the built-in default is not saved.
-    for (const value of ["60001", "-5", "1e", "-", "300-", "4 00", "400"]) {
-      fireEvent.change(hold, { target: { value } });
-      if (value !== "400")
-        expect(hold.getAttribute("aria-invalid")).toBe("true");
-      fireEvent.blur(hold);
-      expect(hold.value).toBe("400");
-    }
-    expect(put).toHaveBeenCalledTimes(2);
-    expect(pageText()).not.toMatch(layerText);
   });
 
   it("keeps settings to short rows without explanations", async () => {
@@ -1224,7 +1188,21 @@ describe("settings page", () => {
   });
 
   it("saves a profile's timing when it is left, and not text that is no time", async () => {
-    const app = setup();
+    // The long-press delay is there for a profile that has a 长按.
+    const app = setup({
+      profile: {
+        schemaVersion: 1,
+        name: "Paint",
+        layers: {
+          base: {
+            south: {
+              tap: { type: "keys", keys: "F13" },
+              hold: { type: "keys", keys: "F14" },
+            },
+          },
+        },
+      },
+    });
     await screen.findByRole("group", { name: /Test controller/ });
     fireEvent.click(screen.getByTitle("配置菜单"));
     await waitFor(() =>
@@ -1912,8 +1890,9 @@ describe("配置设置 from a profile card", () => {
       vi.mocked(app.api.putProfile).mock.calls[0] ?? [];
     expect([id, revision]).toEqual(["sketch", "sketch-r1"]);
     expect(JSON.parse(text as string).name).toBe("Sketch 2");
-    // The hold time too, and the close waits for it.
-    const hold = within(dialog).getByRole("textbox", { name: "触发长按时间" });
+    // The tap time too, and the close waits for it.
+    fireEvent.click(within(dialog).getByText("高级"));
+    const hold = within(dialog).getByRole("textbox", { name: "点按时长" });
     fireEvent.change(hold, { target: { value: "300" } });
     // The click on 关闭 takes the focus away first, which commits the field.
     fireEvent.blur(hold);
@@ -1925,7 +1904,7 @@ describe("配置设置 from a profile card", () => {
     expect(
       JSON.parse(vi.mocked(app.api.putProfile).mock.calls[1]?.[1] as string)
         .timing,
-    ).toEqual({ holdMs: 300 });
+    ).toEqual({ tapPressMs: 300 });
     // Only Sketch was written; the profile in use was not touched.
     for (const [written] of vi.mocked(app.api.putProfile).mock.calls)
       expect(written).toBe("sketch");

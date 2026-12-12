@@ -670,18 +670,6 @@
   margin-right: 2px;
 }
 
-/* Settings → 按键判定 millisecond fields. */
-.page-ms {
-  flex: none;
-}
-.page-ms .input-number {
-  height: 32px;
-  font-size: 12.5px;
-}
-.page-ms .input-number[aria-invalid="true"] {
-  border-color: rgba(255, 138, 128, 0.6);
-}
-
 /* The emergency combo dialog. */
 .combo-dialog {
   width: min(440px, calc(100vw - 48px));

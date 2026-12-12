@@ -218,7 +218,6 @@
   justify-content: space-between;
   min-height: 26px;
 }
-.btn-ghost.drawer-add,
 .btn-ghost.drawer-link {
   height: 26px;
   padding: 0 8px;
@@ -227,9 +226,7 @@
   color: var(--accent);
   font-size: 12.5px;
 }
-.btn-ghost.drawer-add:hover:not(:disabled),
-.btn-ghost.drawer-link:hover:not(:disabled),
-.btn-ghost.drawer-add[aria-expanded="true"] {
+.btn-ghost.drawer-link:hover:not(:disabled) {
   background: rgba(76, 194, 255, 0.1);
   color: #6dceff;
 }

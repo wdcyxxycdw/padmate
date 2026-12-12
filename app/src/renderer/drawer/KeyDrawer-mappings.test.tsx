@@ -54,63 +54,43 @@ const cards = () =>
   [...document.querySelectorAll(".drawer-gesture-head")].map(
     (head) => head.querySelector(".drawer-gesture-name")?.textContent,
   );
-const addButton = () => screen.getByTestId("add-gesture") as HTMLButtonElement;
-const menuItems = () =>
-  screen.getAllByRole("menuitem").map((item) => item.textContent);
-/** 添加其他动作: opens the menu and picks the mapping. */
-function add(mapping: string | RegExp) {
-  fireEvent.click(addButton());
-  fireEvent.click(screen.getByRole("menuitem", { name: mapping }));
-}
 /** Opens a card, unless it is open already (a click on it would close it). */
 const open = (name: RegExp) => {
   const head = screen.getByRole("button", { name });
   if (head.getAttribute("aria-expanded") !== "true") fireEvent.click(head);
 };
 const keys = (text: string) => ({ type: "keys", keys: text }) as const;
+/** Deletes the open mapping; the 长按 and 双击 of a file ask first. */
+const confirmRemove = () => {
+  fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
+  fireEvent.click(screen.getByRole("button", { name: "删除" }));
+};
 
 describe("the mappings on offer", () => {
-  it("are 点按, 长按 and 双击, and no other, in the menu of 添加其他动作", () => {
+  it("are one 点按, with no menu to add another action", () => {
     captureAPI();
     render(<Draft initial={{ press: keys("F13") }} />);
     expect(screen.getByText("映射")).toBeDefined();
     expect(screen.queryByText("手势")).toBeNull();
-    fireEvent.click(addButton());
-    expect(menuItems()).toEqual([
-      expect.stringMatching(/^长按/),
-      expect.stringMatching(/^双击/),
-    ]);
-    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(cards()).toEqual(["点按"]);
+    expect(screen.queryByTestId("add-gesture")).toBeNull();
+    expect(screen.queryByText("添加其他动作")).toBeNull();
     cleanup();
+    // An unset key has the empty 点按, ready to record.
     render(<Draft />);
-    // The empty 点按 is there already, so the menu has the other two.
-    fireEvent.click(addButton());
-    expect(menuItems().map((text) => text?.slice(0, 2))).toEqual([
-      "长按",
-      "双击",
-    ]);
-    for (const gone of ["松开", "三击", "四击", "按下"])
-      expect(screen.queryByRole("menuitem", { name: gone })).toBeNull();
+    expect(cards()).toEqual(["点按"]);
+    expect(screen.getByRole("group", { name: "快捷键" })).toBeDefined();
+    expect(screen.queryByTestId("add-gesture")).toBeNull();
   });
 
-  it("are Tap, Hold and Double tap in English", () => {
+  it("are called Tap in English, with no menu to add another action", () => {
     captureAPI();
     render(<Draft language="en" initial={{ tap: keys("F13") }} />);
+    expect(cards()).toEqual(["Tap"]);
     expect(
-      screen.getByRole("button", { name: "Add another action" }),
-    ).toBeDefined();
-    fireEvent.click(addButton());
-    expect(
-      screen.getAllByRole("menuitem").map((item) => item.textContent),
-    ).toEqual([
-      expect.stringMatching(/^Hold/),
-      expect.stringMatching(/^Double tap/),
-    ]);
-    fireEvent.click(screen.getByRole("menuitem", { name: /^Hold/ }));
-    expect(cards()).toEqual(["Tap", "Hold"]);
-    expect(
-      screen.getByRole("button", { name: "Remove this mapping" }),
-    ).toBeDefined();
+      screen.queryByRole("button", { name: "Add another action" }),
+    ).toBeNull();
+    expect(screen.queryByTestId("add-gesture")).toBeNull();
   });
 
   it("show a press and a tap of the file both as 点按", () => {
@@ -122,7 +102,38 @@ describe("the mappings on offer", () => {
     expect(cards()).toEqual(["点按", "长按"]);
   });
 
-  it("leave a key that has only mappings of the file the drawer does not offer without cards", () => {
+  it("show a 长按 and a 双击 of the file read-only, after the 点按", () => {
+    captureAPI();
+    const initial: ProfileBinding = {
+      doubleTap: keys("F15"),
+      hold: keys("F14"),
+      tap: keys("F13"),
+    };
+    render(<Draft initial={initial} />);
+    expect(cards()).toEqual(["点按", "长按", "双击"]);
+    open(/^长按/);
+    expect(screen.queryByTestId("action-type")).toBeNull();
+    expect(screen.getByTestId("readonly-mapping").textContent).toContain(
+      "（在配置文件中设置）",
+    );
+    open(/^双击/);
+    expect(screen.queryByTestId("action-type")).toBeNull();
+    expect(screen.getByTestId("readonly-mapping").textContent).toContain(
+      "（在配置文件中设置）",
+    );
+    expect(draft()).toEqual(initial);
+    cleanup();
+    render(
+      <Draft language="en" initial={{ tap: keys("F13"), hold: keys("F14") }} />,
+    );
+    expect(cards()).toEqual(["Tap", "Hold"]);
+    open(/^Hold/);
+    expect(screen.getByTestId("readonly-mapping").textContent).toContain(
+      "(set in the file)",
+    );
+  });
+
+  it("show an empty 点按 on a key that has only mappings of the file the drawer does not offer", () => {
     captureAPI();
     const initial: ProfileBinding = {
       release: keys("F13"),
@@ -130,10 +141,9 @@ describe("the mappings on offer", () => {
       quadTap: keys("F15"),
     };
     render(<Draft initial={initial} />);
-    // No empty 点按 either: the key is not unset, it has a file's mappings.
-    expect(cards()).toEqual([]);
+    // release, triple and quadruple tap are no cards, but 点按 is.
+    expect(cards()).toEqual(["点按"]);
     expect(draft()).toEqual(initial);
-    expect(addButton().disabled).toBe(false);
   });
 
   it("keep the mappings of the file that are not offered when the others change", async () => {
@@ -160,6 +170,24 @@ describe("the mappings on offer", () => {
     expect(() => savedForm(profile)).not.toThrow();
     expect(savedForm(profile).layers.base.south).toEqual(draft());
   });
+
+  it("keep a 长按 and a 双击 of the file when the 点按 is recorded, and when it is saved", async () => {
+    const { record } = captureAPI();
+    const initial: ProfileBinding = {
+      tap: keys("F13"),
+      hold: keys("F14"),
+      doubleTap: keys("F15"),
+    };
+    render(<Draft initial={initial} />);
+    await record("Ctrl+K");
+    expect(draft()).toEqual({ ...initial, tap: keys("Ctrl+K") });
+    const profile: Profile = {
+      schemaVersion: 1,
+      name: "p",
+      layers: { base: { south: draft() } },
+    };
+    expect(savedForm(profile).layers.base.south).toEqual(draft());
+  });
 });
 
 describe("a tap that is a press or a tap", () => {
@@ -172,39 +200,26 @@ describe("a tap that is a press or a tap", () => {
     expect(draft()).toEqual({ press: keys("Ctrl+Z") });
   });
 
-  it("becomes a tap, with its action and place, when a 长按 is added", async () => {
-    const { record } = captureAPI();
+  it("is a press again when the 双击 beside it is deleted, with its action and place", () => {
+    captureAPI();
     render(
       <Draft
-        initial={{ label: "撤销", press: keys("Ctrl+Z"), haptic: "tick" }}
+        initial={{
+          label: "撤销",
+          tap: keys("F13"),
+          haptic: "tick",
+          doubleTap: keys("F14"),
+        }}
       />,
     );
-    add(/^长按/);
-    // A mapping picked from the menu is a draft until it is first edited.
+    open(/^双击/);
+    confirmRemove();
     expect(draft()).toEqual({
       label: "撤销",
-      press: keys("Ctrl+Z"),
+      press: keys("F13"),
       haptic: "tick",
     });
-    await record("Ctrl+Y");
-    expect(draft()).toEqual({
-      label: "撤销",
-      tap: keys("Ctrl+Z"),
-      haptic: "tick",
-      hold: keys("Ctrl+Y"),
-    });
-    expect(Object.keys(draft())).toEqual(["label", "tap", "haptic", "hold"]);
-    expect(cards()).toEqual(["点按", "长按"]);
-  });
-
-  it("becomes a tap when a 双击 is added, and a press again when it is deleted", async () => {
-    const { record } = captureAPI();
-    render(<Draft initial={{ press: keys("F13") }} />);
-    add(/^双击/);
-    await record("F14");
-    expect(draft()).toEqual({ tap: keys("F13"), doubleTap: keys("F14") });
-    fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
-    expect(draft()).toEqual({ press: keys("F13") });
+    expect(Object.keys(draft())).toEqual(["label", "press", "haptic"]);
     expect(cards()).toEqual(["点按"]);
   });
 
@@ -220,11 +235,11 @@ describe("a tap that is a press or a tap", () => {
       />,
     );
     open(/^长按/);
-    fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
+    confirmRemove();
     // The 双击 is still there: the 点按 stays a tap.
     expect(draft()).toEqual({ tap: keys("F13"), doubleTap: keys("F15") });
     open(/^双击/);
-    fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
+    confirmRemove();
     expect(draft()).toEqual({ press: keys("F13") });
     // A shortcut recorded now is a press of its own.
     open(/^点按/);
@@ -232,41 +247,33 @@ describe("a tap that is a press or a tap", () => {
     expect(draft()).toEqual({ press: keys("F16") });
   });
 
-  it("is written as a tap when it is added to a key that has a 长按", async () => {
+  it("is written as a tap when it is recorded on a key that has a 长按", async () => {
     const { record } = captureAPI();
     render(<Draft initial={{ hold: keys("F14") }} />);
-    expect(cards()).toEqual(["长按"]);
-    add(/^点按/);
+    expect(cards()).toEqual(["点按", "长按"]);
     await record("F13");
     expect(draft()).toEqual({ hold: keys("F14"), tap: keys("F13") });
     expect(cards()).toEqual(["点按", "长按"]);
   });
 
-  it("is a press when a 长按 that was only picked is dropped again", () => {
+  it('writes the shortcut that moves as a plain one: mode "tap" and a repeat of a tap are dropped', () => {
     captureAPI();
-    render(<Draft initial={{ press: keys("F13") }} />);
-    add(/^长按/);
-    fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
-    expect(draft()).toEqual({ press: keys("F13") });
-  });
-
-  it('writes the shortcut that moves as a plain one: mode "hold" on a tap is an error of the daemon', async () => {
-    const { record } = captureAPI();
     render(
       <Draft
         initial={{
-          press: {
+          tap: {
             type: "keys",
             keys: "Ctrl+Z",
-            mode: "hold",
+            mode: "tap",
             repeat: { style: "typematic", delayMs: 300, rateHz: 10 },
           },
+          hold: keys("Ctrl+Y"),
         }}
       />,
     );
-    add(/^长按/);
-    await record("Ctrl+Y");
-    expect(draft()).toEqual({ tap: keys("Ctrl+Z"), hold: keys("Ctrl+Y") });
+    open(/^长按/);
+    confirmRemove();
+    expect(draft()).toEqual({ press: keys("Ctrl+Z") });
   });
 
   it("moves a script with it", () => {
@@ -281,65 +288,58 @@ describe("a tap that is a press or a tap", () => {
     render(
       <Draft
         macros={macros}
-        initial={{ press: { type: "macro", file: "复制全部.ts" } }}
+        initial={{
+          tap: { type: "macro", file: "复制全部.ts" },
+          doubleTap: keys("F14"),
+        }}
       />,
     );
-    add(/^双击/);
-    fireEvent.click(
-      within(screen.getByTestId("action-type")).getByRole("radio", {
-        name: "脚本",
-      }),
-    );
-    fireEvent.change(screen.getByRole("combobox", { name: "选择脚本" }), {
-      target: { value: "复制全部.ts" },
-    });
-    expect(draft()).toEqual({
-      tap: { type: "macro", file: "复制全部.ts" },
-      doubleTap: { type: "macro", file: "复制全部.ts" },
-    });
+    open(/^双击/);
+    confirmRemove();
+    expect(draft()).toEqual({ press: { type: "macro", file: "复制全部.ts" } });
   });
 
-  it("is not moved when a mapping that is already there is edited", async () => {
+  it("is not moved when the 点按 beside a 长按 is edited", async () => {
     const { record } = captureAPI();
     // A press and a hold together, as an old file may have them.
     render(<Draft initial={{ press: keys("F13"), hold: keys("F14") }} />);
-    open(/^长按/);
     await record("F15");
-    expect(draft()).toEqual({ press: keys("F13"), hold: keys("F15") });
+    expect(draft()).toEqual({ press: keys("F15"), hold: keys("F14") });
   });
 
-  it("stays a press when its action cannot be a tap's", async () => {
+  it("stays a press when its action cannot be a tap's", () => {
     // Key hints and precision are held with the button: a tap would be an
     // error of the daemon.
-    const { record } = captureAPI();
+    captureAPI();
     const hints = { type: "hud", op: "hints" } as const;
-    render(<Draft initial={{ press: hints }} />);
-    add(/^长按/);
-    await record("F14");
-    expect(draft()).toEqual({ press: hints, hold: keys("F14") });
+    render(
+      <Draft
+        initial={{ press: hints, hold: keys("F14"), doubleTap: keys("F15") }}
+      />,
+    );
+    open(/^长按/);
+    confirmRemove();
+    expect(draft()).toEqual({ press: hints, doubleTap: keys("F15") });
   });
 });
 
 describe("deleting a mapping", () => {
-  it("deletes the last one for good: the key has none, and only 添加其他动作 is left", () => {
+  it("clears the 点按 and leaves its card, empty and ready to record", () => {
     captureAPI();
     render(<Draft initial={{ press: keys("F13") }} />);
     fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
     expect(draft()).toEqual({});
-    expect(cards()).toEqual([]);
-    expect(screen.queryByTestId("action-type")).toBeNull();
-    expect(screen.queryByRole("group", { name: "快捷键" })).toBeNull();
-    // Nothing more is said: no empty 点按 comes back, no sentence either.
+    expect(cards()).toEqual(["点按"]);
+    expect(screen.getByTestId("action-type")).toBeDefined();
+    expect(screen.getByRole("group", { name: "快捷键" })).toBeDefined();
+    expect(screen.queryByTestId("add-gesture")).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: /^点按/ }),
+    );
+    // Nothing more is said, and an empty card has nothing to delete.
     expect(screen.queryByText(/尚未设置/)).toBeNull();
     expect(document.querySelector(".drawer-empty")).toBeNull();
-    expect(document.activeElement).toBe(addButton());
-    // All three can be added again.
-    fireEvent.click(addButton());
-    expect(menuItems().map((text) => text?.slice(0, 2))).toEqual([
-      "点按",
-      "长按",
-      "双击",
-    ]);
+    expect(screen.queryByRole("button", { name: "删除此映射" })).toBeNull();
   });
 
   it("keeps the label and the other settings of the key", () => {
@@ -349,32 +349,44 @@ describe("deleting a mapping", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
     expect(draft()).toEqual({ label: "撤销", haptic: "tick" });
-    expect(cards()).toEqual([]);
+    expect(cards()).toEqual(["点按"]);
   });
 
-  it("deletes the empty 点按 of a key that was never set, and it does not come back", () => {
+  it("has nothing to delete on the empty 点按 of a key that was never set", () => {
     captureAPI();
     render(<Draft />);
     expect(cards()).toEqual(["点按"]);
-    fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
-    expect(cards()).toEqual([]);
+    expect(screen.queryByRole("button", { name: "删除此映射" })).toBeNull();
     expect(draft()).toEqual({});
-    expect(document.activeElement).toBe(addButton());
   });
 
-  it("does not bring the empty 点按 back when the key is set and cleared again", async () => {
+  it("can be set again after it is cleared", async () => {
     const { record } = captureAPI();
     render(<Draft />);
     await record("F13");
     expect(draft()).toEqual({ press: keys("F13") });
     fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
-    expect(cards()).toEqual([]);
-    add(/^点按/);
+    expect(cards()).toEqual(["点按"]);
     await record("F14");
     expect(draft()).toEqual({ press: keys("F14") });
     fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
-    expect(cards()).toEqual([]);
+    expect(cards()).toEqual(["点按"]);
     expect(draft()).toEqual({});
+  });
+
+  it("asks first for a 长按 or 双击 of the file, a shortcut included", () => {
+    captureAPI();
+    render(<Draft initial={{ tap: keys("F13"), hold: keys("Ctrl+K") }} />);
+    open(/^长按/);
+    fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
+    const dialog = screen.getByRole("dialog", { name: "删除此映射？" });
+    expect(dialog.textContent).toContain("此按键的长按为「");
+    expect(draft().hold).toEqual(keys("Ctrl+K"));
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(draft().hold).toEqual(keys("Ctrl+K"));
+    fireEvent.click(screen.getByRole("button", { name: "删除此映射" }));
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    expect(draft()).toEqual({ press: keys("F13") });
   });
 
   it("asks first for an action the editor cannot set again", () => {
@@ -402,7 +414,7 @@ describe("deleting a mapping", () => {
       screen.getByRole("button", { name: "Remove this mapping" }),
     );
     expect(draft()).toEqual({});
-    expect(document.activeElement).toBe(addButton());
+    expect(cards()).toEqual(["Tap"]);
   });
 });
 
@@ -412,7 +424,7 @@ describe("the actions on offer", () => {
       .getAllByRole("radio")
       .map((radio) => radio.textContent);
 
-  it("are a shortcut and a script on every mapping, and no more", () => {
+  it("are a shortcut and a script on the 点按, and no more", () => {
     captureAPI();
     render(
       <Draft
@@ -423,9 +435,12 @@ describe("the actions on offer", () => {
         }}
       />,
     );
-    for (const mapping of [/^点按/, /^长按/, /^双击/]) {
+    open(/^点按/);
+    expect(types()).toEqual(["快捷键", "脚本"]);
+    // The 长按 and 双击 of the file have no editor.
+    for (const mapping of [/^长按/, /^双击/]) {
       open(mapping);
-      expect(types(), String(mapping)).toEqual(["快捷键", "脚本"]);
+      expect(screen.queryByTestId("action-type"), String(mapping)).toBeNull();
     }
     for (const gone of ["输入文字", "精确模式", "按键提示"])
       expect(screen.queryByRole("radio", { name: gone })).toBeNull();
@@ -445,29 +460,19 @@ describe("the actions on offer", () => {
       "a sequence with a text step",
       { type: "sequence", steps: [{ keys: "A" }, { text: "x" }] },
     ],
-  ])(
-    "show %s of the file with no type selected, and a choice replaces it",
-    (_, action) => {
-      captureAPI();
-      render(<Draft initial={{ hold: action }} />);
-      // Opening it changes nothing.
-      expect(draft()).toEqual({ hold: action });
-      for (const radio of within(
-        screen.getByTestId("action-type"),
-      ).getAllByRole("radio"))
-        expect(radio.getAttribute("aria-checked")).toBe("false");
-      // The card still says what the mapping does.
-      expect(
-        screen.getByRole("button", { name: /^长按/ }).textContent?.length,
-      ).toBeGreaterThan(2);
-      fireEvent.click(
-        within(screen.getByTestId("action-type")).getByRole("radio", {
-          name: "快捷键",
-        }),
-      );
-      expect(draft()).toEqual({ hold: keys("") });
-    },
-  );
+  ])("show %s of the file on a 长按 read-only and keep it", (_, action) => {
+    captureAPI();
+    render(<Draft initial={{ hold: action }} />);
+    const hold = screen.getByRole("button", { name: /^长按/ });
+    // The card still says what the mapping does.
+    expect(hold.textContent?.length).toBeGreaterThan(2);
+    fireEvent.click(hold);
+    expect(screen.queryByTestId("action-type")).toBeNull();
+    expect(screen.getByTestId("readonly-mapping").textContent).toContain(
+      "（在配置文件中设置）",
+    );
+    expect(draft()).toEqual({ hold: action });
+  });
 
   it("let a script replace such an action once it is picked, not before", () => {
     captureAPI();
@@ -502,7 +507,7 @@ describe("the actions on offer", () => {
     );
     fireEvent.click(hold);
     expect(screen.queryByTestId("action-type")).toBeNull();
-    expect(screen.getByTestId("locked-action").textContent).toContain(
+    expect(screen.getByTestId("readonly-mapping").textContent).toContain(
       "把指针移到屏幕位置（50%，25%）（在配置文件中设置）",
     );
     expect(draft().hold).toEqual(jump);
@@ -540,9 +545,6 @@ describe("a shortcut the drawer writes", () => {
     render(<Draft initial={{ press: keys("Ctrl+Z") }} />);
     expect(mode("点按").getAttribute("aria-checked")).toBe("true");
     expect(mode("长按").getAttribute("aria-checked")).toBe("false");
-    cleanup();
-    render(<Draft initial={{ hold: keys("Ctrl+Z") }} />);
-    expect(mode("点按").getAttribute("aria-checked")).toBe("true");
     cleanup();
     render(<Draft language="en" initial={{ press: keys("Ctrl+Z") }} />);
     const group = screen.getByRole("radiogroup", { name: "Send as" });
@@ -623,25 +625,6 @@ describe("a shortcut the drawer writes", () => {
     expect(mode("长按").getAttribute("aria-checked")).toBe("true");
   });
 
-  it("drops the mode of a press that a new 长按 turns into a tap", () => {
-    captureAPI();
-    render(
-      <Draft
-        initial={{
-          press: { type: "keys", keys: "Ctrl+Z", mode: "hold" },
-        }}
-      />,
-    );
-    add(/^长按/);
-    fireEvent.click(screen.getByRole("button", { name: /^点按/ }));
-    expect(draft().hold).toBeUndefined();
-    expect(draft().press).toEqual({
-      type: "keys",
-      keys: "Ctrl+Z",
-      mode: "hold",
-    });
-  });
-
   it.each([
     ["a tap mode", { mode: "tap" }],
     ["a typematic repeat", { repeat: { style: "typematic", rateHz: 20 } }],
@@ -669,30 +652,28 @@ describe("a shortcut the drawer writes", () => {
     },
   );
 
-  it("is held and not repeated on a 长按, and a tap or a double tap sends one press", async () => {
+  it("leaves the 长按 and 双击 of the file as they are when the 点按 is recorded", async () => {
     const { record } = captureAPI();
+    const hold = {
+      type: "keys",
+      keys: "F14",
+      mode: "tap",
+      repeat: { style: "tap", rateHz: 8 },
+    } as const;
+    const doubleTap = { type: "keys", keys: "F15", mode: "tap" } as const;
     render(
       <Draft
         initial={{
           tap: { type: "keys", keys: "F13", mode: "tap" },
-          hold: {
-            type: "keys",
-            keys: "F14",
-            mode: "tap",
-            repeat: { style: "tap", rateHz: 8 },
-          },
-          doubleTap: { type: "keys", keys: "F15", mode: "tap" },
+          hold,
+          doubleTap,
         }}
       />,
     );
-    open(/^长按/);
     await record("Ctrl+K");
-    expect(draft().hold).toEqual(keys("Ctrl+K"));
-    // The others were not edited: they are as the file has them.
-    expect(draft().tap).toEqual({ type: "keys", keys: "F13", mode: "tap" });
-    open(/^双击/);
-    await record("Ctrl+L");
-    expect(draft().doubleTap).toEqual(keys("Ctrl+L"));
+    expect(draft().tap).toEqual(keys("Ctrl+K"));
+    expect(draft().hold).toEqual(hold);
+    expect(draft().doubleTap).toEqual(doubleTap);
   });
 
   it("is written as one held shortcut when a sequence goes down to one step", () => {
@@ -721,6 +702,85 @@ describe("a shortcut the drawer writes", () => {
 });
 
 describe("the advanced settings", () => {
+  const fields = () => ({
+    hold: screen.queryByLabelText("触发长按时间（ms）") !== null,
+    multi: screen.queryByLabelText("连击间隔（ms）") !== null,
+    policy: screen.queryByText("判定长按前按下其他按键时") !== null,
+    press: screen.queryByLabelText("点按时长（ms）") !== null,
+    gap: screen.queryByLabelText("点按间隔（ms）") !== null,
+  });
+
+  it("show the long-press delay and the multi-tap window only where the key has what they act on", () => {
+    captureAPI();
+    const cases: [ProfileBinding, ReturnType<typeof fields>][] = [
+      [
+        { press: keys("F13") },
+        { hold: false, multi: false, policy: false, press: true, gap: true },
+      ],
+      [
+        { tap: keys("F13"), hold: keys("F14") },
+        { hold: true, multi: false, policy: true, press: true, gap: true },
+      ],
+      [
+        { tap: keys("F13"), doubleTap: keys("F14") },
+        { hold: false, multi: true, policy: false, press: true, gap: true },
+      ],
+      [
+        { press: keys("F13"), tripleTap: keys("F14") },
+        { hold: false, multi: true, policy: false, press: true, gap: true },
+      ],
+      [
+        { press: keys("F13"), quadTap: keys("F14") },
+        { hold: false, multi: true, policy: false, press: true, gap: true },
+      ],
+    ];
+    for (const [initial, expected] of cases) {
+      render(<Draft initial={initial} />);
+      fireEvent.click(screen.getByText("高级"));
+      expect(fields(), JSON.stringify(initial)).toEqual(expected);
+      cleanup();
+    }
+  });
+
+  it("show a value the file sets, and keep it when another changes", () => {
+    captureAPI();
+    render(
+      <Draft
+        initial={{
+          press: keys("F13"),
+          policy: "balanced",
+          timing: { holdMs: 500, multiTapMs: 250 },
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByText("高级"));
+    expect(fields()).toEqual({
+      hold: true,
+      multi: true,
+      policy: true,
+      press: true,
+      gap: true,
+    });
+    const field = screen.getByLabelText("点按时长（ms）");
+    fireEvent.change(field, { target: { value: "40" } });
+    fireEvent.blur(field);
+    expect(draft().timing).toEqual({
+      holdMs: 500,
+      multiTapMs: 250,
+      tapPressMs: 40,
+    });
+    expect(draft().policy).toBe("balanced");
+  });
+
+  it("show the hold fields only for a hold or a hold value, not for a multi-tap value", () => {
+    captureAPI();
+    render(
+      <Draft initial={{ press: keys("F13"), timing: { multiTapMs: 250 } }} />,
+    );
+    fireEvent.click(screen.getByText("高级"));
+    expect(fields()).toMatchObject({ hold: false, multi: true, policy: false });
+  });
+
   it("name the scan code switch as the drawer does, and say it ignores the layout", () => {
     captureAPI();
     render(<Draft initial={{ press: keys("F13") }} />);

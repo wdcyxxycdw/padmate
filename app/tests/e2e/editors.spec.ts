@@ -650,6 +650,19 @@ test("single-layer editing keeps the rest of a layered file and locks profiles t
     await expect
       .poll(async () => (await onDisk(live)).layers.base.south?.press?.keys)
       .toBe("F22");
+    // The drawer has no way to add a 长按 or 双击; the file's 长按 shows
+    // read-only and the save keeps it (checked below).
+    await expect(drawer.getByTestId("add-gesture")).toHaveCount(0);
+    await expect(
+      drawer.getByRole("button", { name: "添加其他动作", exact: true }),
+    ).toHaveCount(0);
+    await openControl(page, "leftshoulder");
+    await drawer.getByRole("button", { name: /^长按/ }).click();
+    await expect(drawer.getByTestId("readonly-mapping")).toContainText(
+      "（在配置文件中设置）",
+    );
+    await expect(drawer.getByTestId("action-type")).toHaveCount(0);
+    await openControl(page, "south");
     const saved = await onDisk(live);
     expect(saved.layers.base.south.press.keys).toBe("F22");
     // The file was version 0; the edit saves it at the current version.
@@ -696,8 +709,8 @@ test("menus near the bottom of the drawer open inside the visible drawer", async
     await openControl(page, "leftstick");
     await page.locator('.analog-cell[data-direction="up"]').click();
     const card = page.locator(".analog-card").first();
-    await card.getByTestId("add-gesture").click();
-    const menu = page.getByRole("menu", { name: "添加其他动作" });
+    await card.getByTestId("add-step").click();
+    const menu = page.getByRole("menu", { name: "增加动作序列" });
     await expect(menu).toBeVisible();
     const body = await page.locator(".drawer-body").boundingBox();
     const items = await menu
@@ -1001,13 +1014,18 @@ test("配置设置… on a profile card edits that profile and nothing else", as
     await expect(dialog).toContainText("仅影响配置「默认」。");
     // Only the name and the timing.
     await expect(dialog.getByRole("switch")).toHaveCount(0);
-    const hold = dialog.getByRole("textbox", { name: "触发长按时间" });
-    await hold.fill("321");
-    await hold.press("Enter");
+    // The delays of a 长按 and a 双击 are not here: the profile has none.
+    await expect(
+      dialog.getByRole("textbox", { name: "触发长按时间" }),
+    ).toHaveCount(0);
+    await dialog.getByText("高级").click();
+    const tapTime = dialog.getByRole("textbox", { name: "点按时长" });
+    await tapTime.fill("321");
+    await tapTime.press("Enter");
     await expect
       .poll(async () => (await defaultText()).timing)
       .toEqual({
-        holdMs: 321,
+        tapPressMs: 321,
       });
     await page.screenshot({
       path: info.outputPath("card-profile-settings.png"),
@@ -1039,7 +1057,7 @@ test("配置设置… on a profile card edits that profile and nothing else", as
     await expect(
       page.getByRole("article", { name: "Renamed on the card" }),
     ).toBeVisible();
-    expect((await defaultText()).timing).toEqual({ holdMs: 321 });
+    expect((await defaultText()).timing).toEqual({ tapPressMs: 321 });
     expect(await inUse()).toBe("paint");
   } finally {
     client?.close();
