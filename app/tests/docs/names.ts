@@ -95,6 +95,8 @@ export const names: Name[] = [
   ["反馈", "Feedback"],
   ["点按", "Tap"],
   ["长按", "Hold"],
+  ["单次", "Once"],
+  ["同步", "Sync"],
   ["按键判定", "Key timing"],
   ["松开", "Release"],
   ["点按时长", "Tap duration"],

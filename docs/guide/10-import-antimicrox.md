@@ -36,4 +36,4 @@ Click “Open profile” to open the new profile. Press Esc or click the close b
 
 1. Read “Dropped” and “Approximate” in the report.
 2. Look at each key on the “Mapping” page and check that the shortcuts are right.
-3. Try a few keys on the controller, especially long presses and double taps (a long press imported from AntiMicroX shows read-only in the key drawer). A shortcut that AntiMicroX kept down while you held the key is imported with “Hold” chosen under the shortcut, so it behaves as before.
+3. Try a few keys on the controller, especially long presses and double taps (a long press imported from AntiMicroX shows read-only in the key drawer). A shortcut that AntiMicroX kept down while you held the key is imported with “Sync” chosen under the shortcut, so it behaves as before.

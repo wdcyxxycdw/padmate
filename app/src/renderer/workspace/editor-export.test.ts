@@ -245,8 +245,8 @@ describe("shortcut table", () => {
       },
     };
     expect(shortcutSheet(profile, options()).rows).toEqual([
-      ["LB", "Shift", "（按住即可，无需设置）"],
-      ["RB", "Ctrl", "（按住即可，无需设置）"],
+      ["LB", "Shift", "（同步，无需设置）"],
+      ["RB", "Ctrl", "（同步，无需设置）"],
       ["LT", "Alt", "（无需设置）"],
       ["RT", "Ctrl", "（无需设置）"],
       ["A", "Ctrl+Z", "（未命名，通常已是默认）"],
@@ -266,8 +266,8 @@ describe("shortcut table", () => {
       layers: { base },
     };
     expect(shortcutSheet(profile, options()).rows).toEqual([
-      ["LB", "Ctrl", "（按住即可，无需设置）"],
-      ["RB", "Alt", "吸管（按住即可，无需设置）"],
+      ["LB", "Ctrl", "（同步，无需设置）"],
+      ["RB", "Alt", "吸管（同步，无需设置）"],
       ["LT", "Shift", "（无需设置）"],
       ["A", "Ctrl+Z", "撤销（通常已是默认）"],
     ]);
@@ -281,8 +281,8 @@ describe("shortcut table", () => {
       },
     };
     expect(shortcutSheet(english, options("en")).rows).toEqual([
-      ["LB", "Ctrl", "(just hold it; nothing to set)"],
-      ["RB", "Alt", "Eyedropper (just hold it; nothing to set)"],
+      ["LB", "Ctrl", "(Sync; nothing to set)"],
+      ["RB", "Alt", "Eyedropper (Sync; nothing to set)"],
       ["LT", "Shift", "(nothing to set)"],
       ["A", "Ctrl+Z", "撤销 (usually the default)"],
     ]);
@@ -381,10 +381,10 @@ describe("shortcut table", () => {
     expect(standard.title).toBe("绘画 快捷键对照表");
     expect(standard.rows).toEqual([
       ["LT", "Space", "抓手（通常已是默认）"],
-      ["LB", "Ctrl", "（按住即可，无需设置）"],
+      ["LB", "Ctrl", "（同步，无需设置）"],
       ["十字键 ←", "Ctrl+Z", "撤销（通常已是默认）"],
-      ["RB", "Shift", "（按住即可，无需设置）"],
-      ["RT", "Alt", "（按住即可，无需设置）"],
+      ["RB", "Shift", "（同步，无需设置）"],
+      ["RT", "Alt", "（同步，无需设置）"],
       ["A", "Ctrl+T", "自由变换（通常已是默认）"],
     ]);
   });

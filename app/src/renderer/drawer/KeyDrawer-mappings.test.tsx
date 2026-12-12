@@ -520,10 +520,11 @@ describe("the actions on offer", () => {
 });
 
 describe("a shortcut the drawer writes", () => {
+  // An option is named by its name and the note after it.
   const mode = (name: string) =>
     within(screen.getByRole("radiogroup", { name: "发送方式" })).getByRole(
       "radio",
-      { name },
+      { name: new RegExp(`^${name}`) },
     );
   const noMode = () =>
     expect(screen.queryByRole("radiogroup", { name: "发送方式" })).toBeNull();
@@ -540,16 +541,32 @@ describe("a shortcut the drawer writes", () => {
     expect(screen.queryByRole("button", { name: "Turbo" })).toBeNull();
   });
 
-  it("is sent as 点按 or 长按 on a press and a hold, 点按 for a plain shortcut", () => {
+  it("is sent 单次 or 同步, 单次 for a plain shortcut", () => {
     captureAPI();
     render(<Draft initial={{ press: keys("Ctrl+Z") }} />);
-    expect(mode("点按").getAttribute("aria-checked")).toBe("true");
-    expect(mode("长按").getAttribute("aria-checked")).toBe("false");
+    expect(mode("单次").getAttribute("aria-checked")).toBe("true");
+    expect(mode("同步").getAttribute("aria-checked")).toBe("false");
     cleanup();
     render(<Draft language="en" initial={{ press: keys("Ctrl+Z") }} />);
     const group = screen.getByRole("radiogroup", { name: "Send as" });
-    expect(within(group).getByRole("radio", { name: "Tap" })).toBeDefined();
-    expect(within(group).getByRole("radio", { name: "Hold" })).toBeDefined();
+    expect(
+      within(group).getByRole("radio", {
+        name: "Once (sent once on press)",
+      }),
+    ).toBeDefined();
+    expect(
+      within(group).getByRole("radio", {
+        name: "Sync (held while the button is held)",
+      }),
+    ).toBeDefined();
+    cleanup();
+    render(<Draft initial={{ press: keys("Ctrl+Z") }} />);
+    expect(
+      screen.getByRole("radio", { name: "单次（按下时发送一次）" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("radio", { name: "同步（随手柄键按下和松开）" }),
+    ).toBeDefined();
   });
 
   it.each(["Shift", "Ctrl+Alt", "Space", "MouseLeft", "Ctrl+MouseLeft"])(
@@ -557,7 +574,7 @@ describe("a shortcut the drawer writes", () => {
     (text) => {
       captureAPI();
       render(<Draft initial={{ press: keys(text) }} />);
-      expect(mode("长按").getAttribute("aria-checked")).toBe("true");
+      expect(mode("同步").getAttribute("aria-checked")).toBe("true");
     },
   );
 
@@ -568,7 +585,7 @@ describe("a shortcut the drawer writes", () => {
         initial={{ press: { type: "keys", keys: "Ctrl+Z", mode: "hold" } }}
       />,
     );
-    expect(mode("长按").getAttribute("aria-checked")).toBe("true");
+    expect(mode("同步").getAttribute("aria-checked")).toBe("true");
   });
 
   it("is not offered on a tap, a double tap, a list, a sequence or an empty shortcut", () => {
@@ -593,26 +610,26 @@ describe("a shortcut the drawer writes", () => {
   it("writes no mode when the default is chosen, and the other mode when it is not", () => {
     captureAPI();
     render(<Draft initial={{ press: keys("Ctrl+Z") }} />);
-    fireEvent.click(mode("长按"));
+    fireEvent.click(mode("同步"));
     expect(draft().press).toEqual({
       type: "keys",
       keys: "Ctrl+Z",
       mode: "hold",
     });
-    fireEvent.click(mode("点按"));
+    fireEvent.click(mode("单次"));
     expect(draft().press).toEqual(keys("Ctrl+Z"));
     cleanup();
     render(<Draft initial={{ press: keys("Shift") }} />);
-    fireEvent.click(mode("点按"));
+    fireEvent.click(mode("单次"));
     expect(draft().press).toEqual({ type: "keys", keys: "Shift", mode: "tap" });
-    fireEvent.click(mode("长按"));
+    fireEvent.click(mode("同步"));
     expect(draft().press).toEqual(keys("Shift"));
   });
 
   it("keeps a chosen mode when the shortcut is recorded again, unless it is the default then", async () => {
     const { record } = captureAPI();
     render(<Draft initial={{ press: keys("Ctrl+Z") }} />);
-    fireEvent.click(mode("长按"));
+    fireEvent.click(mode("同步"));
     await record("Ctrl+Y");
     expect(draft().press).toEqual({
       type: "keys",
@@ -622,7 +639,7 @@ describe("a shortcut the drawer writes", () => {
     // 长按 is the default of Shift: nothing to write.
     await record("Shift");
     expect(draft().press).toEqual(keys("Shift"));
-    expect(mode("长按").getAttribute("aria-checked")).toBe("true");
+    expect(mode("同步").getAttribute("aria-checked")).toBe("true");
   });
 
   it.each([

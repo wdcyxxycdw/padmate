@@ -111,10 +111,7 @@ function commandCell(
     // ("Ctrl") adds nothing; one like "吸管" says what holding it is for.
     const name = normaliseChord(label) === normaliseChord(chord) ? "" : label;
     const cell = hold
-      ? t(
-          `${name}（按住即可，无需设置）`,
-          `${name} (just hold it; nothing to set)`,
-        )
+      ? t(`${name}（同步，无需设置）`, `${name} (Sync; nothing to set)`)
       : t(`${name}（无需设置）`, `${name} (nothing to set)`);
     return cell.trim();
   }

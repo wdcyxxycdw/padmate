@@ -909,10 +909,38 @@ function KeysFields({
                 <Segmented
                   label={t("发送方式", "Send as")}
                   testId="send-mode"
+                  className="segmented-described"
                   value={effectiveKeysMode(gesture, keys)}
                   options={[
-                    { value: "tap", label: t("点按", "Tap") },
-                    { value: "hold", label: t("长按", "Hold") },
+                    {
+                      value: "tap",
+                      label: (
+                        <>
+                          <span>{t("单次", "Once")}</span>
+                          {/* Name and note read apart in English; the two
+                              lines show no space. */}
+                          {t("", " ")}
+                          <span className="segmented-note">
+                            {t("（按下时发送一次）", "(sent once on press)")}
+                          </span>
+                        </>
+                      ),
+                    },
+                    {
+                      value: "hold",
+                      label: (
+                        <>
+                          <span>{t("同步", "Sync")}</span>
+                          {t("", " ")}
+                          <span className="segmented-note">
+                            {t(
+                              "（随手柄键按下和松开）",
+                              "(held while the button is held)",
+                            )}
+                          </span>
+                        </>
+                      ),
+                    },
                   ]}
                   onChange={(mode) => onChange({ ...keys, mode })}
                 />

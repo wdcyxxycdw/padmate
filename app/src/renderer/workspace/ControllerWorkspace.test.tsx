@@ -172,7 +172,7 @@ it("labels chips with the action and its keys in each display mode", async () =>
     [...undo.querySelectorAll("kbd")].map((key) => key.textContent),
   ).toEqual(["Ctrl", "Z"]);
   const hand = screen.getByRole("button", { name: "B · Space" });
-  expect(hand.textContent).toContain("长按");
+  expect(hand.textContent).toContain("同步");
   expect(
     screen
       .getByRole("button", { name: "Y · 未设置" })
@@ -255,11 +255,11 @@ it("shows a shortcut cleared in the drawer as unset at once (H1)", async () => {
   // ... but the chips show what is saved: no shortcut, and no held keys.
   expect(chip("east")?.getAttribute("aria-label")).toBe("B · 未设置");
   expect(chip("east")?.getAttribute("data-state")).toBe("unbound");
-  expect(chip("east")?.textContent).not.toContain("长按");
+  expect(chip("east")?.textContent).not.toContain("同步");
   expect(chip("south")?.getAttribute("aria-label")).toBe("A · 撤销");
   expect(chip("south")?.getAttribute("data-state")).toBe("unbound");
   expect(chip("south")?.textContent).toContain("未设置");
-  expect(chip("south")?.textContent).not.toContain("长按");
+  expect(chip("south")?.textContent).not.toContain("同步");
   expect(chip("south")?.querySelectorAll("kbd")).toHaveLength(0);
   // What went to the file has neither part.
   const saved = JSON.parse(
