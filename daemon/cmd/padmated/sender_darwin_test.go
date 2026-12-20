@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/wdcyxxycdw/padmate/daemon/internal/output"
+)
 
 func TestOptionShortcutFlags(t *testing.T) {
 	var s macSender
@@ -16,5 +20,13 @@ func TestOptionShortcutFlags(t *testing.T) {
 		if got := s.updateFlags(step.code, step.up); got != step.want {
 			t.Fatalf("code %d up %v: flags %#x, want %#x", step.code, step.up, got, step.want)
 		}
+	}
+}
+
+func TestMacMenuMaskIsIgnored(t *testing.T) {
+	var s macSender
+	n, err := s.Send([]output.KeyEvent{output.MenuMaskEvent(false), output.MenuMaskEvent(true)})
+	if n != 2 || err != nil {
+		t.Fatalf("mask blocked release: %d %v", n, err)
 	}
 }

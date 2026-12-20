@@ -78,7 +78,9 @@ func bit(v bool) C.int {
 }
 func (s *macSender) Send(events []output.KeyEvent) (int, error) {
 	for i, e := range events {
-		if !e.Silent() && !s.send(e) {
+		// Windows adds a menu mask before releasing a lone Alt or Win.
+		// It has no Mac key code and must not prevent the following release.
+		if !e.Silent() && !output.IsMenuMask(e) && !s.send(e) {
 			return i, errors.New("macOS could not send " + e.String())
 		}
 	}
