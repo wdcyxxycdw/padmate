@@ -23,6 +23,10 @@ The tag of each stick has two cells, each with its own drawer:
 
 Once the direction mode is chosen, a row for each direction appears below. Click a row to set that direction's key, as for any other key. Click “Arrow keys” or “WASD” next to the title, confirm, and all four directions are set at once.
 
+### Scrolling
+
+Select “Use for scrolling” on either stick to map its four directions to the wheel. The other stick can still move the pointer. Set “Light push scroll speed” and “Full push scroll speed” from 1 to 25 ticks per second. Moving one limit past the other adjusts both. Push farther to scroll faster and center the stick to stop. The sliders appear when all four directions share the preset's wheel mappings and rates. Select “Mouse” to move the pointer again.
+
 ### Sensitivity
 
 Under “Sensitivity” are two sliders, and the circle beside them shows the stick's position live:
