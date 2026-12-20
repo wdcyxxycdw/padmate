@@ -226,6 +226,11 @@ function parseChord(spec: string): Chord | null {
   return mods.size ? { mods, key: null } : null;
 }
 
+export function canLeadModifiers(spec: string): boolean {
+  const chord = parseChord(spec);
+  return !!chord?.key && chord.mods.size > 0 && !mouseKeySet.has(chord.key);
+}
+
 function formatChord(chord: Chord): string {
   return [
     ...modifierOrder.filter((mod) => chord.mods.has(mod)),

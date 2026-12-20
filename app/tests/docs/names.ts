@@ -150,6 +150,8 @@ export const names: Name[] = [
   ["方向切换延迟", "Direction delay"],
   ["朝任意方向推动", "Push in any direction"],
   ["按到底", "Full pull"],
+  ["同时按", "Together"],
+  ["先按住修饰键", "Modifiers first"],
   ["方向模式", "Direction mode"],
   ["四方向", "4 directions"],
   ["方向键", "Arrow keys"],

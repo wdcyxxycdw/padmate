@@ -503,3 +503,26 @@ describe("the mouse is a key inside the window", () => {
     expect(c.idle()).toBe(true);
   });
 });
+
+it("keeps key order separate from tap and hold and restores the original shortcut", () => {
+  editorAPIFixture();
+  render(<Draft initial={{ press: { type: "keys", keys: "LAlt+V" } }} />);
+  fireEvent.click(screen.getByText("先按住修饰键"));
+  expect(press()).toEqual({
+    type: "keys",
+    keys: "LAlt+V",
+    modifierLeadMs: 150,
+  });
+  const field = screen.getByLabelText("修饰键提前时间（ms）");
+  fireEvent.change(field, { target: { value: "230" } });
+  fireEvent.blur(field);
+  fireEvent.click(screen.getByText("同步"));
+  expect(press()).toEqual({
+    type: "keys",
+    keys: "LAlt+V",
+    mode: "hold",
+    modifierLeadMs: 230,
+  });
+  fireEvent.click(screen.getByText("同时按"));
+  expect(press()).toEqual({ type: "keys", keys: "LAlt+V", mode: "hold" });
+});

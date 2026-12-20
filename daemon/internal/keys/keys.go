@@ -348,6 +348,14 @@ type Chord struct {
 // Mods returns the modifiers of c, not including its key.
 func (c Chord) Mods() Mods { return c.mods }
 
+// ModifierChord returns only the leading modifiers of a shortcut.
+func (c Chord) ModifierChord() Chord {
+	if c.mods == 0 {
+		return Chord{}
+	}
+	return modifierChord(c.mods)
+}
+
 // Key returns the last key of c: the non-modifier key, or for a chord made
 // only of modifiers, the modifier that sorts last.
 func (c Chord) Key() Key { return c.key }

@@ -694,6 +694,13 @@ func (r *resolver) action(id string, c control.Control, n *node, w *wireAction, 
 			a.Repeat.MinRateHz = *w.Repeat.MinRateHz
 		}
 	}
+	if w.ModifierLeadMs != nil {
+		a.ModifierLeadMs = *w.ModifierLeadMs
+		if !a.CanLeadModifiers() {
+			off, ptr := memberAt(id, n, "modifierLeadMs")
+			r.errorAt(off, ptr, "modifierLeadMs needs one non-repeating keyboard shortcut with modifiers")
+		}
+	}
 	r.checkKeys(id, c, n, g, a)
 	return a
 }

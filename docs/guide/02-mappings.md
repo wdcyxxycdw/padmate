@@ -16,6 +16,12 @@ Whether the shortcut stays down while you hold the controller key depends on the
 
 Under the shortcut, a choice between “Once” and “Sync” shows which of the two applies and lets you change it for that key: “Once” sends the shortcut once on press, “Sync” holds it while the button is held. On the controller picture, a shortcut sent in sync is marked “Sync”.
 
+## Key order
+
+For a single keyboard shortcut with modifiers, “Together” sends the chord without an extra delay. “Modifiers first” holds the modifiers for 150 ms by default before pressing the main key. Set the delay from 1 to 1000 ms for this shortcut.
+
+With “Once”, a quick tap runs the whole chord. With “Sync”, releasing the controller button before the delay expires cancels the main key. Otherwise the main key stays down until you release the button. The main key lifts before the modifiers.
+
 ## What a mapping does
 
 A mapping has an “Action type”: “Shortcut” sends a shortcut, and “Script” is covered in [Scripts](08-scripts.md).
