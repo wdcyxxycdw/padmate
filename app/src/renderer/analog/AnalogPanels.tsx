@@ -79,6 +79,8 @@ import {
   presetChanges,
   presetKeys,
   presetMode,
+  scrollRates,
+  setScrollRates,
 } from "./analog-presets";
 import "./analog-editor.css";
 
@@ -449,6 +451,7 @@ function StickBody({
   };
   const hasRaw = rawControls.some((key) => isBound(bindingFor(key)));
   const curve = usesDepthRate(profile, group);
+  const rates = shown === "fourWay" ? scrollRates(profile, group) : undefined;
 
   return (
     <section
@@ -470,6 +473,60 @@ function StickBody({
             { value: "mouse", label: t("鼠标", "Mouse") },
           ]}
         />
+        {rates ? (
+          <div className="analog-fields">
+            <p className="analog-caption">
+              {t(
+                "摇杆滚动 · 推得越远，滚得越快。回中停止。",
+                "Stick scrolling · Push farther to scroll faster. Center to stop.",
+              )}
+            </p>
+            <SliderField
+              label={t("轻推滚动速度", "Light push scroll speed")}
+              min={1}
+              max={25}
+              value={rates.minRateHz}
+              unit={t("格/秒", "ticks/s")}
+              integer
+              language={language}
+              onCommit={(minRateHz, options) =>
+                emit(
+                  setScrollRates(profile, group, {
+                    minRateHz,
+                    rateHz: Math.max(rates.rateHz, minRateHz),
+                  }),
+                  options,
+                )
+              }
+            />
+            <SliderField
+              label={t("满推滚动速度", "Full push scroll speed")}
+              min={1}
+              max={25}
+              value={rates.rateHz}
+              unit={t("格/秒", "ticks/s")}
+              integer
+              language={language}
+              onCommit={(rateHz, options) =>
+                emit(
+                  setScrollRates(profile, group, {
+                    rateHz,
+                    minRateHz: Math.min(rates.minRateHz, rateHz),
+                  }),
+                  options,
+                )
+              }
+            />
+          </div>
+        ) : (
+          <button
+            className="btn"
+            type="button"
+            onClick={() => askPreset("scroll")}
+          >
+            {t("设为滚动", "Use for scrolling")}
+          </button>
+        )}
         {modeCaption[shown] && (
           <p className="analog-caption">{modeCaption[shown]}</p>
         )}
@@ -887,9 +944,11 @@ function StickBody({
       <ConfirmDialog
         open={preset !== null}
         title={
-          preset === "wasd"
-            ? t("改为 WASD？", "Use WASD?")
-            : t("改为方向键？", "Use the arrow keys?")
+          preset === "scroll"
+            ? t("改为滚动？", "Use for scrolling?")
+            : preset === "wasd"
+              ? t("改为 WASD？", "Use WASD?")
+              : t("改为方向键？", "Use the arrow keys?")
         }
         confirmLabel={t("替换", "Replace")}
         language={language}

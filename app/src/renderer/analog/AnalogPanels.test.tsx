@@ -2706,3 +2706,39 @@ describe("stick panel: pointer mode", () => {
     }
   });
 });
+
+it("switches from pointer to scroll and tunes both speeds across all directions", () => {
+  render(
+    <Harness
+      initial={{
+        ...layered,
+        analog: { ls: { mode: "mouse", mouseSpeed: 1200 } },
+        layers: { base: {} },
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "设为滚动" }));
+  const dialog = screen.getByRole("dialog", { name: "改为滚动？" });
+  expect(draft().analog?.ls?.mode).toBe("mouse");
+  fireEvent.click(within(dialog).getByRole("button", { name: "替换" }));
+  commit(screen.getByRole("spinbutton", { name: "轻推滚动速度" }), {
+    target: { value: "4" },
+  });
+  commit(screen.getByRole("spinbutton", { name: "满推滚动速度" }), {
+    target: { value: "18" },
+  });
+  expect(draft().analog?.ls).toEqual({ mode: "fourWay", mouseSpeed: 1200 });
+  for (const [control, direction] of [
+    ["ls.up", "Up"],
+    ["ls.right", "Right"],
+    ["ls.down", "Down"],
+    ["ls.left", "Left"],
+  ] as const) {
+    expect(draft().layers.base[control]?.press).toEqual({
+      type: "keys",
+      keys: `Wheel${direction}`,
+      mode: "tap",
+      repeat: { style: "tap", delayMs: 0, minRateHz: 4, rateHz: 18 },
+    });
+  }
+});
