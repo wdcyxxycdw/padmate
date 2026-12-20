@@ -21,6 +21,7 @@ import type { JoyCon2Status } from "../shared/joycon2";
 import { App } from "./App";
 import { createPadmateStore } from "./state/store";
 import { editorAPIFixture } from "./testing/editor-api-fixture";
+import { joyCon2Pads } from "./testing/sdl-pads";
 
 // Joy-Con 2 in the window (ADR-0002): the section of Settings, and the
 // controllers themselves, which the daemon lists in devices.list like any
@@ -372,4 +373,54 @@ describe("a Joy-Con 2 as a controller", () => {
       screen.queryByRole("button", { name: "更多操作 Joy-Con 2 (L)" }),
     ).toBeNull();
   });
+});
+
+it("switches the live model from Pro to left, pair and right, keeping the selected Joy-Con across IDs", async () => {
+  const pro = joyCon2(0x40000001, "joyconleft", "Switch 2 Pro");
+  Object.assign(pro.info, {
+    driver: "iokit",
+    type: "switchpro",
+    product: 0x2069,
+    serial: "",
+  });
+  const left = joyCon2(0x40000002, "joyconleft", "Joy-Con 2 (L)");
+  const pair = joyCon2(0x40000003, "joyconpair", "Joy-Con 2 pair");
+  const right = joyCon2(0x40000004, "joyconright", "Joy-Con 2 (R)");
+  Object.assign(left.info, joyCon2Pads.joyConLeftUpright);
+  Object.assign(right.info, joyCon2Pads.joyConRightUpright, {
+    serial: "R0001",
+  });
+  Object.assign(pair.info, joyCon2Pads.joyConPair);
+  const app = setup({ devices: [pro, left] });
+  const select = async (name: string) => {
+    fireEvent.click(await screen.findByRole("button", { name: "切换手柄" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name }));
+  };
+  const check = async (d: DeviceEntry, l: boolean, r: boolean) =>
+    waitFor(() => {
+      expect(document.querySelector(".profile-sub")?.textContent).toBe(
+        d.info.name,
+      );
+      expect(!!document.querySelector('[data-callout="leftstick"]')).toBe(l);
+      expect(!!document.querySelector('[data-callout="rightstick"]')).toBe(r);
+      expect(!!document.querySelector('[data-callout="misc2"]')).toBe(r);
+    });
+  await select(left.info.name);
+  await check(left, true, false);
+  for (const [from, to] of [
+    [left, pair],
+    [pair, right],
+  ] as const) {
+    app.setDevices([pro]);
+    app.event("input", { kind: "removed", device: from.info.id });
+    app.setDevices([pro, to]);
+    app.event("input", { kind: "added", device: to.info.id });
+    await check(to, to === pair, true);
+  }
+  await select(pro.info.name);
+  await waitFor(() =>
+    expect(document.querySelector(".profile-sub")?.textContent).toBe(
+      pro.info.name,
+    ),
+  );
 });

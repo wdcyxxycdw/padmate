@@ -537,6 +537,40 @@ export function createPadmateStore(
   const confirmedRepairs = new Set<string>();
   let captureTimer: ReturnType<typeof setTimeout> | undefined;
   const store = createStore<PadmateState>((set, get) => {
+    // BLE replaces a single Joy-Con 2 with a new pair ID (and vice versa).
+    // A removal can arrive before the replacement is in devices.list.
+    let regrouping: string[] = [];
+    let regroupUntil = 0;
+    function chooseModel(devices: DeviceEntry[]) {
+      const { status, selectedDevice } = get();
+      const previous = status?.devices.find(
+        (d) => d.info.id === selectedDevice,
+      )?.info;
+      if (
+        previous?.driver === "ble" &&
+        previous.type.startsWith("joycon") &&
+        previous.serial &&
+        !devices.some((d) => d.info.id === selectedDevice)
+      ) {
+        regrouping = previous.serial.split("+");
+        regroupUntil = Date.now() + 2000;
+      }
+      if (regrouping.length && Date.now() <= regroupUntil) {
+        const next = devices.find(
+          (d) =>
+            d.info.driver === "ble" &&
+            d.info.type.startsWith("joycon") &&
+            d.info.serial
+              ?.split("+")
+              .some((serial) => regrouping.includes(serial)),
+        );
+        if (next) {
+          regrouping = [];
+          return next.info.id;
+        }
+      }
+      return chooseDevice(devices, selectedDevice);
+    }
     async function refresh(readConfig = false) {
       if (get().connection.phase !== "connected") return;
       const epoch = connectionEpoch;
@@ -560,10 +594,7 @@ export function createPadmateStore(
             configRepair:
               repair && !confirmedRepairs.has(repair.backup) ? repair : null,
             status: status.value,
-            selectedDevice: chooseDevice(
-              status.value.devices ?? [],
-              get().selectedDevice,
-            ),
+            selectedDevice: chooseModel(status.value.devices ?? []),
           });
         } else set({ error: message(status.reason) });
         if (scripts.status === "fulfilled")
@@ -755,6 +786,7 @@ export function createPadmateStore(
         librarySave: { state: "idle", seq: ++saveSequence },
       });
       if (connection.phase !== "connected") {
+        regrouping = [];
         set({
           status: null,
           scripts: [],
@@ -857,7 +889,7 @@ export function createPadmateStore(
                     (slot) => slot.device !== input.device,
                   ),
                 },
-                selectedDevice: chooseDevice(devices, get().selectedDevice),
+                selectedDevice: chooseModel(devices),
               });
             }
             void refresh();
@@ -1780,7 +1812,10 @@ export function createPadmateStore(
       },
       setPage: (page) => set({ page }),
       finishOnboarding: markOnboarded,
-      selectDevice: (selectedDevice) => set({ selectedDevice }),
+      selectDevice: (selectedDevice) => {
+        regrouping = [];
+        set({ selectedDevice });
+      },
       clearLogs: () => set({ logs: [] }),
       clearActivity() {
         pendingActivity = [];
