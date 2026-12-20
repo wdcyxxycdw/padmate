@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -250,8 +251,12 @@ func TestMappingsOfOptionsApplyBeforeTheDeviceIsSeen(t *testing.T) {
 		t.Fatalf("MappingsFile = %q, %v", file, err)
 	}
 	data, err := os.ReadFile(file)
-	if err != nil || !strings.Contains(string(data), "platform:Windows,") {
-		t.Fatalf("the mapping file: %q, %v; SDL needs 'platform:Windows,' on each line", data, err)
+	platform := "platform:Windows,"
+	if runtime.GOOS == "darwin" {
+		platform = "platform:Mac OS X,"
+	}
+	if err != nil || !strings.Contains(string(data), platform) {
+		t.Fatalf("the mapping file: %q, %v; SDL needs %q on each line", data, err, platform)
 	}
 	v, err := s.AttachRawJoystick(name, 2, 4, 0)
 	if err != nil {

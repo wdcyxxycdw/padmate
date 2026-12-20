@@ -13,6 +13,7 @@ import { type DaemonExit, readStartupReport } from "./start-failure";
 export function runtimeOptions() {
   return resolveRuntimeOptions({
     packaged: app.isPackaged,
+    platform: process.platform,
     root: resolve(__dirname, "../../.."),
     resources: process.resourcesPath,
     appData: app.getPath("appData"),

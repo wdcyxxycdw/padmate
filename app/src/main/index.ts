@@ -49,6 +49,8 @@ import {
 } from "./installed-apps";
 import { joyCon2Handlers } from "./joycon2-handlers";
 import { libraryHandlers, uiResult } from "./library-handlers";
+import { MacCapture } from "./mac-capture";
+import { macHandlers, macMenu } from "./mac-desktop";
 import { macroHandlers } from "./macro-handlers";
 import { NativeCapture } from "./native-capture";
 import { OverlayController, overlayPageURL } from "./overlay";
@@ -102,6 +104,10 @@ app.setPath("userData", browserData);
 // starts padmate again; a second instance does nothing but bring the first
 // one's window to the front.
 const firstInstance = claimSingleInstance(app, showExistingWindow);
+if (process.platform === "darwin")
+  app.on("activate", () => {
+    if (window) showExistingWindow();
+  });
 
 let window: BrowserWindow | undefined;
 // ADR-0018: the automatic update, made when the app is ready.
@@ -140,31 +146,49 @@ const closeGuard = new CloseGuard({
     if (window && !window.isDestroyed()) window.close();
   },
 });
-const capture = new NativeCapture({
-  focused: () =>
-    !!window &&
-    !window.isDestroyed() &&
-    window.isFocused() &&
-    manager?.state.phase === "connected",
-  spawn: () => {
-    const options = runtimeOptions();
-    return spawn(
-      options.ctl,
-      [
-        "keyboard-capture",
-        "--ipc-dir",
-        options.ipcDir,
-        "--ui-pid",
-        String(process.pid),
-      ],
-      { windowsHide: true, shell: false, stdio: "pipe", env: options.childEnv },
-    );
-  },
-  notify: (event) => {
-    if (window && !window.isDestroyed())
-      window.webContents.send("padmate:keyboardCapture", event);
-  },
-});
+const capture =
+  process.platform === "darwin"
+    ? new MacCapture(
+        new PadCapture({
+          call: (method) => manager?.call(method),
+          focused: () =>
+            !!window && !window.isDestroyed() && window.isFocused(),
+        }),
+        (event) => {
+          if (window && !window.isDestroyed())
+            window.webContents.send("padmate:keyboardCapture", event);
+        },
+      )
+    : new NativeCapture({
+        focused: () =>
+          !!window &&
+          !window.isDestroyed() &&
+          window.isFocused() &&
+          manager?.state.phase === "connected",
+        spawn: () => {
+          const options = runtimeOptions();
+          return spawn(
+            options.ctl,
+            [
+              "keyboard-capture",
+              "--ipc-dir",
+              options.ipcDir,
+              "--ui-pid",
+              String(process.pid),
+            ],
+            {
+              windowsHide: true,
+              shell: false,
+              stdio: "pipe",
+              env: options.childEnv,
+            },
+          );
+        },
+        notify: (event) => {
+          if (window && !window.isDestroyed())
+            window.webContents.send("padmate:keyboardCapture", event);
+        },
+      });
 const padCapture = new PadCapture({
   call: (method) => manager?.call(method),
   focused: () =>
@@ -407,6 +431,12 @@ function uiUnavailable(): void {
 function openEditor(): (path: string) => Promise<boolean> {
   const log = runtimeOptions().editorLog;
   if (log) return editorRecorder(log);
+  if (process.platform === "darwin")
+    return (file) =>
+      startDetached("/usr/bin/open", ["-e", "--", file]).then(
+        () => true,
+        () => false,
+      );
   return editorLauncher({
     vscode: async () =>
       (await app.getApplicationInfoForProtocol("vscode://")).path,
@@ -651,6 +681,14 @@ function registerHandlers(update: UpdateController): void {
       },
     },
   };
+  if (process.platform === "darwin")
+    Object.assign(
+      editorHandlers,
+      macHandlers(
+        () => window ?? undefined,
+        app.isPackaged && !runtimeOptions().packagedTest,
+      ),
+    );
   for (const [name, item] of Object.entries(editorHandlers))
     handlers[name] = item.run;
   for (const [name, method] of Object.entries(methods))
@@ -743,6 +781,28 @@ app
       },
     });
     registerHandlers(updates);
+    if (process.platform === "darwin")
+      macMenu(
+        showExistingWindow,
+        (method) => manager?.call(method),
+        () => {
+          if (manager?.state.phase !== "connected") {
+            app.quit();
+            return;
+          }
+          const opts = runtimeOptions();
+          execFile(
+            opts.ctl,
+            ["quit", "--ipc-dir", opts.ipcDir],
+            { env: opts.childEnv },
+            (error) => {
+              if (error && !quitting)
+                dialog.showErrorBox("Padmate", error.message);
+              else if (!quitting) app.quit();
+            },
+          );
+        },
+      );
     // The installer an earlier update left is removed once the application
     // is that version.
     if (app.isPackaged) void removeStaleUpdate();
@@ -760,6 +820,10 @@ app
       },
     });
     window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    if (capture instanceof MacCapture)
+      window.webContents.on("before-input-event", (event, input) =>
+        capture.input(event, input),
+      );
     window.webContents.on("will-navigate", (event) => event.preventDefault());
     window.webContents.on("will-attach-webview", (event) =>
       event.preventDefault(),
@@ -869,6 +933,7 @@ app
         trayExit: () => {
           trayExiting = true;
           manager?.exiting();
+          if (capture instanceof MacCapture) capture.disconnected();
           capture.stop("exit");
           padCapture.disconnected();
           rawWatch.reset();
@@ -885,6 +950,7 @@ app
       }),
       (state) => {
         if (state.phase !== "connected") {
+          if (capture instanceof MacCapture) capture.disconnected();
           capture.stop("disconnected");
           padCapture.disconnected();
           rawWatch.reset();

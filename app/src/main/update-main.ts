@@ -37,6 +37,7 @@ export async function createUpdates(host: {
   const options = runtimeOptions();
   let supported =
     app.isPackaged && (!options.packagedTest || !!options.updateFeed);
+  if (process.platform === "darwin") supported = false;
   let updater: UpdaterLike = inertUpdater;
   if (supported) {
     try {
@@ -84,6 +85,7 @@ export async function createUpdates(host: {
  * application's test mode looks in its private folder only.
  */
 export async function removeStaleUpdate(): Promise<void> {
+  if (process.platform === "darwin") return;
   const options = runtimeOptions();
   const cacheRoot = options.packagedTest
     ? updaterCacheRoot({ LOCALAPPDATA: updaterTestHome(options.userData) })

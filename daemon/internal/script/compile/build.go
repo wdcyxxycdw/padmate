@@ -8,6 +8,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 
 	"github.com/evanw/esbuild/pkg/api"
@@ -275,7 +276,7 @@ func resolvePaths(opts BuildOptions) (root, entry string, err error) {
 	if err != nil {
 		return "", "", fmt.Errorf("compile: script root: %w", err)
 	}
-	entry = opts.Entry
+	entry = filepath.FromSlash(strings.ReplaceAll(opts.Entry, `\`, "/"))
 	if !filepath.IsAbs(entry) {
 		entry = filepath.Join(root, entry)
 	}
@@ -299,7 +300,7 @@ func resolvePaths(opts BuildOptions) (root, entry string, err error) {
 	if opts.Macro {
 		rel, err := filepath.Rel(root, entry)
 		name := filepath.ToSlash(rel)
-		if err != nil || strings.Contains(name, "/") || name != path.Base(filepath.ToSlash(opts.Entry)) {
+		if err != nil || strings.Contains(name, "/") || name != path.Base(filepath.ToSlash(opts.Entry)) || !exactFileName(root, name) {
 			return "", "", fmt.Errorf("compile: macro %s is not a file of the %s folder as named", opts.Entry, profile.MacroDir)
 		}
 		if err := profile.CheckMacroFile(name); err != nil {
@@ -387,4 +388,21 @@ func diagnostics(msgs []api.Message, sev Severity) []Diagnostic {
 		out[i] = d
 	}
 	return out
+}
+
+// EvalSymlinks on case-insensitive APFS preserves the caller's spelling.
+func exactFileName(root, name string) bool {
+	if runtime.GOOS != "darwin" {
+		return true
+	}
+	files, err := os.ReadDir(root)
+	if err != nil {
+		return false
+	}
+	for _, file := range files {
+		if file.Name() == name {
+			return true
+		}
+	}
+	return false
 }
