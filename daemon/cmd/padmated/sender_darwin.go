@@ -39,10 +39,17 @@ static int wheel(int x,int y){
  CGEventPost(kCGHIDEventTap,e);CFRelease(e);return 1;
 }
 static int keyboard(int code,int up,int mod,uint64_t flags,int text,UniChar unit){
- CGEventRef e=CGEventCreateKeyboardEvent(NULL,code,!up);
+ // Use the hardware state table for events translated from a controller.
+ CGEventSourceRef source=CGEventSourceCreate(kCGEventSourceStateHIDSystemState);
+ if(!source)return 0;
+ CGEventRef e=CGEventCreateKeyboardEvent(source,code,!up);
+ CFRelease(source);
  if(!e)return 0;
  if(mod)CGEventSetType(e,kCGEventFlagsChanged);
- CGEventSetFlags(e,flags | CGEventSourceFlagsState(kCGEventSourceStateHIDSystemState));
+ CGEventFlags physical=CGEventSourceFlagsState(kCGEventSourceStateHIDSystemState);
+ // Do not merge a previously posted modifier back into its own release.
+ if(mod && up)physical &= ~(CGEventFlags)mod;
+ CGEventSetFlags(e,flags | physical);
  if(text)CGEventKeyboardSetUnicodeString(e,1,&unit);
  CGEventPost(kCGHIDEventTap,e);CFRelease(e);return 1;
 }
@@ -95,7 +102,7 @@ func (s *macSender) send(e output.KeyEvent) bool {
 		}
 		mask := modifierMask(code)
 		flags := s.updateFlags(code, e.Up)
-		return C.keyboard(C.int(code), bit(e.Up), bit(mask != 0), C.uint64_t(flags), bit(e.Unicode), C.UniChar(e.Unit)) != 0
+		return C.keyboard(C.int(code), bit(e.Up), C.int(mask), C.uint64_t(flags), bit(e.Unicode), C.UniChar(e.Unit)) != 0
 	case keys.MouseMove, keys.MouseJump:
 		btn := -1
 		for i, down := range s.buttons {
