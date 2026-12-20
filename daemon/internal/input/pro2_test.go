@@ -10,7 +10,7 @@ func TestProWired(t *testing.T) {
 	b := make([]byte, 64)
 	b[0] = 9
 	copy(b[6:], []byte{0, 0x08, 0x80, 0, 0x08, 0x80})
-	if state, ok := decodePro(b); !ok || state != (proState{}) {
+	if state, ok := decodePro(b); !ok || state != (usbState{}) {
 		t.Fatal(state, ok)
 	}
 	for bit, name := range []string{"south", "east", "west", "north", "rightshoulder", "righttrigger", "start", "rightstick", "dpad.down", "dpad.right", "dpad.left", "dpad.up", "leftshoulder", "lefttrigger", "back", "leftstick", "guide", "misc1", "paddle1", "paddle2", "misc2"} {
@@ -38,10 +38,10 @@ func TestProWired(t *testing.T) {
 func TestProDisconnectAndTimeout(t *testing.T) {
 	for _, timeout := range []bool{false, true} {
 		now := time.Unix(0, 0)
-		r := proInputs{pads: map[uint32]*proPad{}, reports: make(chan proPacket, 4)}
+		r := usbInputs{pads: map[uint32]*usbPad{}, reports: make(chan usbPacket, 4)}
 		var events []Event
 		emit := func(e Event) { events = append(events, e) }
-		p := proPacket{port: 1, at: now, data: [64]byte{9, 0, 31, 1, 0, 0, 0, 8, 128, 0, 8, 128}}
+		p := usbPacket{port: 1, at: now, data: [64]byte{9, 0, 31, 1, 0, 0, 0, 8, 128, 0, 8, 128}}
 		r.reports <- p
 		r.reports <- p
 		r.pump(now, 1, emit)
@@ -51,7 +51,7 @@ func TestProDisconnectAndTimeout(t *testing.T) {
 		if timeout {
 			now = now.Add(time.Second)
 		} else {
-			r.reports <- proPacket{port: 1, at: now}
+			r.reports <- usbPacket{port: 1, at: now}
 		}
 		r.pump(now, 2, emit)
 		if len(events) != 3 || events[2].Kind != DeviceRemoved || events[2].Device != events[0].Device || len(r.pads) > 0 {

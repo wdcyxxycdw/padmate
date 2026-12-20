@@ -5,8 +5,8 @@
 
 // All callbacks run on the native reader's CFRunLoop. Only open the
 // unclaimed XUSB interrupt interface. No detach, output or mode changes.
-typedef struct Vader {
-    struct Vader *next;
+typedef struct XUSB {
+    struct XUSB *next;
     IOUSBInterfaceInterface **usb;
     CFRunLoopSourceRef source;
     uintptr_t key;
@@ -15,18 +15,18 @@ typedef struct Vader {
     UInt8 pipe;
     int pending;
     uint8_t report[64];
-} Vader;
+} XUSB;
 
 static void received(void *, IOReturn, void *);
 
-static int submit(Vader *v) {
+static int submit(XUSB *v) {
     v->pending = !(*v->usb)->ReadPipeAsync(v->usb, v->pipe, v->report,
                                             sizeof(v->report), received, v);
     return v->pending;
 }
 
 static void received(void *ctx, IOReturn status, void *length) {
-    Vader *v = ctx;
+    XUSB *v = ctx;
     v->pending = 0;
     if (!v->key) return;
     if (status == kIOReturnSuccess) {
@@ -37,7 +37,7 @@ static void received(void *ctx, IOReturn status, void *length) {
     proChange(v->key, v->port, 0, NULL);
 }
 
-static void disposeVader(Vader *v) {
+static void disposeXUSB(XUSB *v) {
     if (v->source) {
         CFRunLoopRemoveSource(CFRunLoopGetCurrent(), v->source, kCFRunLoopDefaultMode);
         CFRelease(v->source);
@@ -58,13 +58,12 @@ static int property(io_service_t s, CFStringRef key) {
     return result;
 }
 
-static Vader *openVader(io_service_t s, uint64_t id, uintptr_t key) {
-    if (property(s, CFSTR("idVendor")) != 0x37d7 ||
-        property(s, CFSTR("idProduct")) != 0x2401 ||
-        property(s, CFSTR("bInterfaceNumber")) != 0 ||
-        property(s, CFSTR("bInterfaceClass")) != 255 ||
-        property(s, CFSTR("bInterfaceSubClass")) != 93 ||
-        property(s, CFSTR("bInterfaceProtocol")) != 1) return NULL;
+static XUSB *openXUSB(io_service_t s, uint64_t id, uintptr_t key) {
+    int vendor = property(s, CFSTR("idVendor"));
+    int product = property(s, CFSTR("idProduct"));
+    if (!xusbMatch(key, property(s, CFSTR("bInterfaceClass")),
+                   property(s, CFSTR("bInterfaceSubClass")),
+                   property(s, CFSTR("bInterfaceProtocol")), vendor, product)) return NULL;
     IOCFPlugInInterface **plugin = NULL;
     IOUSBInterfaceInterface **usb = NULL;
     SInt32 score;
@@ -81,7 +80,7 @@ static Vader *openVader(io_service_t s, uint64_t id, uintptr_t key) {
         (*usb)->Release(usb);
         return NULL;
     }
-    Vader *v = calloc(1, sizeof(*v));
+    XUSB *v = calloc(1, sizeof(*v));
     if (!v) {
         (*usb)->USBInterfaceClose(usb);
         (*usb)->Release(usb);
@@ -99,21 +98,32 @@ static Vader *openVader(io_service_t s, uint64_t id, uintptr_t key) {
         v->pipe = i;
         if ((*usb)->CreateInterfaceAsyncEventSource(usb, &v->source)) break;
         CFRunLoopAddSource(CFRunLoopGetCurrent(), v->source, kCFRunLoopDefaultMode);
-        if (submit(v)) return v;
+        if (submit(v)) {
+            char name[512] = {0};
+            CFTypeRef value = IORegistryEntryCreateCFProperty(s, CFSTR("USB Product Name"), NULL, 0);
+            if (value) {
+                if (CFGetTypeID(value) == CFStringGetTypeID() &&
+                    !CFStringGetCString(value, name, sizeof(name), kCFStringEncodingUTF8))
+                    name[0] = 0;
+                CFRelease(value);
+            }
+            xusbAttach(key, port, vendor, product, name);
+            return v;
+        }
         break;
     }
-    disposeVader(v);
+    disposeXUSB(v);
     return NULL;
 }
 
-Vader *vaderScan(Vader *head, uintptr_t key) {
-    for (Vader **p = &head; *p;) {
-        Vader *v = *p;
+XUSB *xusbScan(XUSB *head, uintptr_t key) {
+    for (XUSB **p = &head; *p;) {
+        XUSB *v = *p;
         if (v->pending) {
             p = &v->next;
         } else {
             *p = v->next;
-            disposeVader(v);
+            disposeXUSB(v);
         }
     }
     io_iterator_t iter;
@@ -123,9 +133,9 @@ Vader *vaderScan(Vader *head, uintptr_t key) {
     while ((s = IOIteratorNext(iter))) {
         uint64_t id;
         if (!IORegistryEntryGetRegistryEntryID(s, &id)) {
-            Vader *v = head;
+            XUSB *v = head;
             while (v && v->registryID != id) v = v->next;
-            if (!v && (v = openVader(s, id, key))) {
+            if (!v && (v = openXUSB(s, id, key))) {
                 v->next = head;
                 head = v;
             }
@@ -136,17 +146,17 @@ Vader *vaderScan(Vader *head, uintptr_t key) {
     return head;
 }
 
-void vaderStop(Vader *head) {
-    for (Vader *v = head; v; v = v->next) {
+void xusbStop(XUSB *head) {
+    for (XUSB *v = head; v; v = v->next) {
         v->key = 0;
         if (v->pending) (*v->usb)->AbortPipe(v->usb, v->pipe);
     }
     CFAbsoluteTime deadline = CFAbsoluteTimeGetCurrent() + 0.5;
     while (head) {
-        Vader *next = head->next;
+        XUSB *next = head->next;
         while (head->pending && CFAbsoluteTimeGetCurrent() < deadline)
             CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.025, true);
-        disposeVader(head);
+        disposeXUSB(head);
         head = next;
     }
 }

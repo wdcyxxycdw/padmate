@@ -120,7 +120,7 @@ type Options struct {
 	// monitor" and "record" and most tests do, and as it is outside Windows.
 	JoyCon2 *JoyCon2Options
 
-	// NativeUSB enables wired Switch 2 Pro and Vader 5 Pro input on macOS.
+	// NativeUSB enables wired Switch 2 Pro and XUSB input on macOS.
 	NativeUSB bool
 }
 
@@ -204,8 +204,8 @@ type Source struct {
 	joy     *joyCon2Hub
 	joyErr  error
 
-	pro    *proInputs
-	proUSB bool
+	usb       *usbInputs
+	nativeUSB bool
 }
 
 // deviceKind says how T-input reads a device. SDL changes it when a mapping
@@ -331,7 +331,7 @@ func Open(opts Options) (*Source, error) {
 		rawEvents: make(chan RawEvent, rawBuffer),
 		mappings:  mappings,
 		mapFile:   mapFile,
-		proUSB:    opts.NativeUSB,
+		nativeUSB: opts.NativeUSB,
 		joyOpts:   opts.JoyCon2,
 	}
 	// The first latency.Now looks up QueryPerformanceCounter and the first Freq
@@ -582,8 +582,8 @@ func (s *Source) init(hints []Hint) error {
 	if s.onCombo != nil {
 		s.watch = NewComboWatch(s.comboPick())
 	}
-	if s.proUSB && runtime.GOOS == "darwin" {
-		s.pro = newProInputs()
+	if s.nativeUSB && runtime.GOOS == "darwin" {
+		s.usb = newUSBInputs()
 	}
 	s.startJoyCon2() // after the hints and the watch: it reads both
 	return nil
@@ -651,8 +651,8 @@ func (s *Source) loop() {
 		s.flush()
 		s.flushRaw()
 		s.pumpJoyCon2()
-		if s.pro != nil {
-			s.pro.pump(time.Now(), s.ticks(), s.emit)
+		if s.usb != nil {
+			s.usb.pump(time.Now(), s.ticks(), s.emit)
 		}
 		if sdl.WaitEventTimeout(&ev, waitMS) {
 			s.stamp = latency.Now() // the start of the latency statistics
@@ -700,6 +700,9 @@ func (s *Source) fireDue(now uint64) {
 // before it in time, and shows e to the watch, which so sees the button
 // events that send drops.
 func (s *Source) emit(e Event) {
+	if s.usb != nil && (e.Kind == DeviceAdded || e.Kind == DeviceRemoved) {
+		s.usb.trackSDL(e, s.emit)
+	}
 	if s.watch != nil {
 		s.fireDue(e.Time)
 		s.watch.Observe(e)
@@ -713,11 +716,11 @@ func (s *Source) shutdown() {
 	// The Joy-Con 2 gamepads are reported removed and the transport is closed
 	// before SDL goes, so that nothing it started outlives the Source.
 	s.closeJoyCon2()
-	if s.pro != nil {
-		close(s.pro.stop)
-		<-s.pro.done
-		for port := range s.pro.pads {
-			s.pro.remove(port, s.ticks(), s.emit)
+	if s.usb != nil {
+		close(s.usb.stop)
+		<-s.usb.done
+		for port := range s.usb.pads {
+			s.usb.remove(port, s.ticks(), s.emit)
 		}
 	}
 	for _, v := range s.virtuals {
