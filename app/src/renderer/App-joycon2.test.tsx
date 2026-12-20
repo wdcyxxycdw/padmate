@@ -417,7 +417,15 @@ it("switches the live model from Pro to left, pair and right, keeping the select
     app.event("input", { kind: "added", device: to.info.id });
     await check(to, to === pair, true);
   }
+  const pressed = () =>
+    document
+      .querySelector('[data-control="south"]')
+      ?.getAttribute("data-pressed");
+  app.event("input", { kind: "down", device: right.info.id, control: "south" });
+  expect(pressed()).toBe("true");
   await select(pro.info.name);
+  expect(pressed()).toBe("false");
+  app.event("input", { kind: "up", device: right.info.id, control: "south" });
   await waitFor(() =>
     expect(document.querySelector(".profile-sub")?.textContent).toBe(
       pro.info.name,
