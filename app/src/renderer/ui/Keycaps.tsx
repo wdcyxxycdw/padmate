@@ -70,6 +70,10 @@ export function chordKeys(chord: string, language?: Language): string[] {
       typeof window !== "undefined" &&
       window.navigator.platform?.startsWith("Mac")
     ) {
+      if (/^(lalt|altleft)$/i.test(plain))
+        return language === "en" ? "Left Option" : "左 Option";
+      if (/^(ralt|altright|altgr)$/i.test(plain))
+        return language === "en" ? "Right Option" : "右 Option";
       if (name === "Alt") return "⌥ Option";
       if (name === "Win") return "⌘ Command";
     }

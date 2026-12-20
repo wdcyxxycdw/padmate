@@ -515,7 +515,17 @@ it("chooses Option+V without starting a capture or pressing the shortcut", () =>
     fireEvent.click(screen.getByRole("checkbox", { name: "⌥ Option" }));
     fireEvent.change(screen.getByLabelText("主键"), { target: { value: "V" } });
     fireEvent.click(screen.getByText("应用快捷键"));
-    expect(press()).toMatchObject({ keys: "Alt+V" });
+    expect(press()).toMatchObject({ keys: "LAlt+V" });
+    fireEvent.click(screen.getByText("手动设置快捷键"));
+    fireEvent.change(screen.getByLabelText("Option 位置"), {
+      target: { value: "RAlt" },
+    });
+    fireEvent.click(screen.getByText("应用快捷键"));
+    expect(press()).toMatchObject({ keys: "RAlt+V" });
+    fireEvent.click(screen.getByText("手动设置快捷键"));
+    expect(
+      (screen.getByLabelText("Option 位置") as HTMLSelectElement).value,
+    ).toBe("RAlt");
     expect(api.captureStart).not.toHaveBeenCalled();
   } finally {
     platform.mockRestore();

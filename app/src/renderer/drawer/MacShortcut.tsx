@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  chordModifiers,
   modifierOrder,
   mouseButtons,
   normaliseChord,
@@ -44,7 +45,15 @@ export function MacShortcut({
   const [key, setKey] = useState(
     () => choices.find((k) => current.includes(k)) ?? "",
   );
-  const parts = [...mods, ...(key ? [key] : [])];
+  const [option, setOption] = useState(() =>
+    /^(ralt|altright|altgr)$/i.test(chordModifiers(value).Alt ?? "")
+      ? "RAlt"
+      : "LAlt",
+  );
+  const parts = [
+    ...mods.map((m) => (m === "Alt" ? option : m)),
+    ...(key ? [key] : []),
+  ];
   return (
     <div className="mac-shortcut">
       <button
@@ -78,6 +87,16 @@ export function MacShortcut({
               {chordKeys(m)[0]}
             </label>
           ))}
+          {mods.includes("Alt") && (
+            <select
+              aria-label={en ? "Option key" : "Option 位置"}
+              value={option}
+              onChange={(e) => setOption(e.target.value)}
+            >
+              <option value="LAlt">{en ? "Left Option" : "左 Option"}</option>
+              <option value="RAlt">{en ? "Right Option" : "右 Option"}</option>
+            </select>
+          )}
           <select
             aria-label={en ? "Main key" : "主键"}
             value={key}

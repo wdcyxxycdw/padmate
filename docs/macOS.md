@@ -18,6 +18,6 @@ Use the Padmate menu bar item to pause, resume, release keys or stop the daemon.
 
 ## Shortcuts and dragging
 
-When an app already owns a shortcut, open the button’s shortcut editor and select **Choose shortcut manually**. For Option+V, select Option and V, then **Apply shortcut**. The profile stores Alt+V. Choose **Once** to toggle a dictation app or **Sync** for push-to-talk. The target app may ignore simulated key events. Check the binding outside Padmate, where output is enabled.
+When an app already owns a shortcut, open the button’s shortcut editor and select **Choose shortcut manually**. For Left Option+V, select Option, choose Left Option and V, then **Apply shortcut**. The profile stores LAlt+V for Left Option and RAlt+V for Right Option. Choose **Once** to toggle a dictation app or **Sync** for push-to-talk. The target app may ignore simulated key events. Check the binding outside Padmate, where output is enabled.
 
 For dragging, choose the left mouse button and **Hold to drag**. Hold the mapped button while moving a stick configured for mouse movement, then release to drop.

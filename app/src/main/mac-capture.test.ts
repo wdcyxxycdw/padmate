@@ -60,9 +60,10 @@ it.each(["AltLeft", "AltRight"])(
       location: 1,
       modifiers: ["alt"],
     };
+    const option = code === "AltLeft" ? "LAlt" : "RAlt";
     capture.input(event, input);
     expect(notify).toHaveBeenLastCalledWith(
-      expect.objectContaining({ chord: "Alt" }),
+      expect.objectContaining({ chord: option }),
     );
     capture.input(event, {
       ...input,
@@ -74,8 +75,8 @@ it.each(["AltLeft", "AltRight"])(
     expect(notify).toHaveBeenLastCalledWith({
       session,
       active: true,
-      chord: "Alt+V",
-      physicalChord: "Alt+V",
+      chord: `${option}+V`,
+      physicalChord: `${option}+V`,
     });
     capture.input(event, { ...input, type: "keyUp" });
     expect(notify).toHaveBeenLastCalledWith({

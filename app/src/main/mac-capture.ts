@@ -92,7 +92,7 @@ export class MacCapture {
       shift: input.shift || down("Shift"),
       meta: input.meta || down("Meta"),
     };
-    const chord = modifier
+    const generic = modifier
       ? [
           flags.control && "Ctrl",
           flags.alt && "Alt",
@@ -102,6 +102,12 @@ export class MacCapture {
           .filter(Boolean)
           .join("+")
       : macChord({ ...flags, code: input.code });
+    const option = this.held.has("AltLeft")
+      ? "LAlt"
+      : this.held.has("AltRight")
+        ? "RAlt"
+        : "Alt";
+    const chord = generic?.replace(/\bAlt\b/, option);
     if (chord)
       this.notify({
         session: this.id,
