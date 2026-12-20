@@ -119,6 +119,9 @@ type Options struct {
 	// them as gamepads next to SDL's. nil leaves it off, as "padmatectl
 	// monitor" and "record" and most tests do, and as it is outside Windows.
 	JoyCon2 *JoyCon2Options
+
+	// Switch2ProUSB enables native wired input on macOS for PID 2069.
+	Switch2ProUSB bool
 }
 
 // Source reads gamepads through SDL on T-input, its own locked OS thread.
@@ -200,6 +203,9 @@ type Source struct {
 	joyOpts *JoyCon2Options
 	joy     *joyCon2Hub
 	joyErr  error
+
+	pro    *proInputs
+	proUSB bool
 }
 
 // deviceKind says how T-input reads a device. SDL changes it when a mapping
@@ -325,6 +331,7 @@ func Open(opts Options) (*Source, error) {
 		rawEvents: make(chan RawEvent, rawBuffer),
 		mappings:  mappings,
 		mapFile:   mapFile,
+		proUSB:    opts.Switch2ProUSB,
 		joyOpts:   opts.JoyCon2,
 	}
 	// The first latency.Now looks up QueryPerformanceCounter and the first Freq
@@ -575,6 +582,9 @@ func (s *Source) init(hints []Hint) error {
 	if s.onCombo != nil {
 		s.watch = NewComboWatch(s.comboPick())
 	}
+	if s.proUSB && runtime.GOOS == "darwin" {
+		s.pro = newProInputs()
+	}
 	s.startJoyCon2() // after the hints and the watch: it reads both
 	return nil
 }
@@ -641,6 +651,9 @@ func (s *Source) loop() {
 		s.flush()
 		s.flushRaw()
 		s.pumpJoyCon2()
+		if s.pro != nil {
+			s.pro.pump(time.Now(), s.ticks(), s.emit)
+		}
 		if sdl.WaitEventTimeout(&ev, waitMS) {
 			s.stamp = latency.Now() // the start of the latency statistics
 			s.handle(&ev)
@@ -700,6 +713,13 @@ func (s *Source) shutdown() {
 	// The Joy-Con 2 gamepads are reported removed and the transport is closed
 	// before SDL goes, so that nothing it started outlives the Source.
 	s.closeJoyCon2()
+	if s.pro != nil {
+		close(s.pro.stop)
+		<-s.pro.done
+		for port := range s.pro.pads {
+			s.pro.remove(port, s.ticks(), s.emit)
+		}
+	}
 	for _, v := range s.virtuals {
 		// The removal is not reported: the Events channel closes next.
 		_ = s.detach(v)
