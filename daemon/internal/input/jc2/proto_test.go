@@ -29,6 +29,9 @@ func raw(id, sub byte, data ...byte) []byte {
 // allRequests lists every request the constructors can make.
 func allRequests() []Request {
 	reqs := []Request{FirmwareInfo(), SetFeatureMask(), EnableFeatures()}
+	for _, req := range OpticalFeatures() {
+		reqs = append(reqs, req)
+	}
 	for _, fr := range flashRanges {
 		reqs = append(reqs, ReadFlash(fr))
 	}
@@ -153,7 +156,7 @@ func TestCheckRequestRefuses(t *testing.T) {
 		{"vibration 0x0a/0x02", raw(0x0a, 0x02, zeros(32)...)},
 		{"vibration 0x0a/0x08", raw(0x0a, 0x08, zeros(32)...)},
 		{"0x08/0x02", raw(0x08, 0x02, zeros(8)...)},
-		// Feature masks other than 0x03, and the other 0x0c subcommands.
+		// Feature masks other than 0x03 and 0x13, and the other 0x0c subcommands.
 		{"mask 0x07", raw(0x0c, 0x02, 0x07, 0, 0, 0)},
 		{"mask 0x37", raw(0x0c, 0x02, 0x37, 0, 0, 0)},
 		{"mask 0xff", raw(0x0c, 0x02, 0xff, 0, 0, 0)},

@@ -188,7 +188,7 @@ func TestEventKindString(t *testing.T) {
 		{DevicePower, "power"},
 		{DeviceRemapped, "remapped"},
 		{0, "kind0"},
-		{DeviceRemapped + 1, "kind10"},
+		{OpticalMotion, "optical"}, {OpticalMotion + 1, "kind11"},
 	} {
 		if got := tc.k.String(); got != tc.want {
 			t.Errorf("EventKind(%d).String() = %q, want %q", uint8(tc.k), got, tc.want)

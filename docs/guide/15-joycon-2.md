@@ -54,3 +54,9 @@ The Joy-Con 2 section of “Settings” lists the Joy-Con 2 that padmate remembe
 - If an attempt fails, padmate waits a few seconds before it tries the same Joy-Con 2 again. Connecting many times in a row can make a Joy-Con 2 refuse for a few minutes; wait, then try again.
 - If “Settings” has no Joy-Con 2 section and the tray menu has no “连接新的 Joy-Con 2”, padmate could not start Bluetooth LE on this PC. Check that the PC has Bluetooth and that it is on, then start padmate again.
 - Do not add the Joy-Con 2 in the Bluetooth settings of Windows. If you did, remove it there.
+
+## Optical mouse mode
+
+Turn on **Settings → Joy-Con 2 → Optical mouse mode** and reconnect each controller with SYNC. Slide the rail on a flat, matte surface. Either side can move the pointer, including when both form a pair. Lift the rail to reposition. Turning the setting off stops motion immediately. Reconnect to return to the normal sensor mask.
+
+This setting adds pointer movement. Your existing button and stick bindings still apply. For example, assign R or L to `MouseLeft` in hold mode to drag, A or D-pad right to `MouseRight`, and the stick directions to `WheelUp` and `WheelDown`. Avoid assigning pointer movement to the same stick if you only want optical movement. Use the system pause to suspend the whole mapping.

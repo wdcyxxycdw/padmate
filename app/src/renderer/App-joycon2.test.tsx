@@ -218,6 +218,20 @@ describe("Settings · Joy-Con 2", () => {
     );
   });
 
+  it("enables optical motion without changing auto-connect", async () => {
+    const app = setup({
+      config: configText('{"schemaVersion":0,"joycon2":{"autoConnect":false}}'),
+    });
+    await openSettings();
+    const sw = await screen.findByRole("switch", { name: "光学鼠标模式" });
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(sw);
+    await screen.findByText("已自动保存");
+    expect(
+      JSON.parse(vi.mocked(app.api.putConfig).mock.calls[0]?.[0] as string)
+        .joycon2,
+    ).toEqual({ autoConnect: false, mouse: true });
+  });
   it("saves the switch in config.json as joycon2.autoConnect, only that member", async () => {
     const app = setup({
       config: configText(

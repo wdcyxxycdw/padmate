@@ -152,9 +152,18 @@ var (
 
 var flashRanges = []FlashRange{FlashInfo, FlashFactoryStick, FlashUserStick}
 
-// FeatureMask is the only feature mask padmate sets: buttons (0x01) and
+// FeatureMask is the default feature mask: buttons (0x01) and
 // sticks (0x02).
 const FeatureMask = 0x03
+
+// OpticalFeatures returns the only alternate pair of feature requests.
+func OpticalFeatures() [2]Request {
+	pair := [2]Request{SetFeatureMask(), EnableFeatures()}
+	for i := range pair {
+		pair[i].Data[0] |= 0x10
+	}
+	return pair
+}
 
 // playerLEDs are the patterns of the console's eight player numbers.
 var playerLEDs = [...]byte{0x01, 0x03, 0x07, 0x0f, 0x09, 0x05, 0x0d, 0x06}
@@ -222,7 +231,7 @@ func CheckRequest(b []byte) error {
 			}
 		}
 	case id == 0x0c && (sub == 0x02 || sub == 0x04):
-		if bytes.Equal(data, []byte{FeatureMask, 0, 0, 0}) {
+		if bytes.Equal(data, []byte{FeatureMask, 0, 0, 0}) || bytes.Equal(data, []byte{0x13, 0, 0, 0}) {
 			return nil
 		}
 	case id == 0x09 && sub == 0x07:

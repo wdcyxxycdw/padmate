@@ -111,6 +111,7 @@ var errNoReply = errors.New("jc2win: no reply")
 // lights. Every request goes through gate, one at a time, each waiting for
 // its reply.
 type handshake struct {
+	optical bool
 	gate    *gate
 	replies <-chan []byte // notifications of jc2.UUIDCommandResp
 	cancel  <-chan struct{}
@@ -166,12 +167,18 @@ func (h *handshake) run() (LinkInfo, error) {
 		*rd.dst = data
 	}
 
-	for _, req := range []jc2.Request{jc2.SetFeatureMask(), jc2.EnableFeatures()} {
+	features := [2]jc2.Request{jc2.SetFeatureMask(), jc2.EnableFeatures()}
+	if h.optical {
+		features = jc2.OpticalFeatures()
+		info.Optical = true
+	}
+	for _, req := range features {
 		r, err := h.step(req, true)
 		if err != nil {
 			return info, err
 		}
 		if !replyOK(r) {
+			info.Optical = false
 			h.log.Warn("unexpected status in a reply", "note", req.Note, "reply", fmt.Sprintf("% x", r))
 		}
 	}

@@ -358,6 +358,11 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "mouse": {
+          "description": "Enable optical pointer movement on Joy-Con 2 connections.",
+          "type": "boolean",
+          "x-go-type": "bool"
+        },
         "autoConnect": {
           "description": "Whether a remembered Joy-Con 2 connects by itself when its SYNC button is held. On unless it is false; with it off, nothing is scanned outside the window that connects a new controller.",
           "type": "boolean",

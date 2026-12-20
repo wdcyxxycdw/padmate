@@ -70,6 +70,7 @@ type JoyCon2Settings struct {
 	// AutoConnect connects a remembered Joy-Con 2 whenever it advertises with
 	// its SYNC button held. It is on unless config.json says false.
 	AutoConnect bool
+	Mouse       bool
 }
 
 // DefaultJoyCon2Settings is auto-connect on.
@@ -199,6 +200,9 @@ func ParseConfig(data []byte) (*Config, Diagnostics) {
 		if f.LowBattery != nil {
 			c.Feedback.LowBattery = *f.LowBattery
 		}
+	}
+	if w.JoyCon2 != nil {
+		c.JoyCon2.Mouse = w.JoyCon2.Mouse
 	}
 	if j := w.JoyCon2; j != nil && j.AutoConnect != nil {
 		c.JoyCon2.AutoConnect = *j.AutoConnect

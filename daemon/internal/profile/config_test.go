@@ -364,8 +364,13 @@ func TestConfigFeedbackSwitches(t *testing.T) {
 
 // TestConfigJoyCon2: config.json joycon2.autoConnect is on unless it says
 // false. The remembered controllers are no setting (they live in state.json),
-// so the object takes nothing else.
+// and optical movement is opt-in.
 func TestConfigJoyCon2(t *testing.T) {
+	c, ds := ParseConfig([]byte(`{"schemaVersion":0,"joycon2":{"mouse":true}}`))
+	if c == nil || ds.HasErrors() || !c.JoyCon2.Mouse || !c.JoyCon2.AutoConnect || DefaultConfig().JoyCon2.Mouse {
+		t.Fatalf("optical setting: %v %v", c, ds)
+	}
+
 	if got := DefaultConfig().JoyCon2; !got.AutoConnect || got != DefaultJoyCon2Settings() {
 		t.Errorf("DefaultConfig().JoyCon2 = %+v; want auto-connect on", got)
 	}

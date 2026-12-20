@@ -26,6 +26,7 @@ type Transport struct {
 	opts   Options
 	events chan Event
 
+	optical atomic.Bool
 	dropped atomic.Uint64
 
 	stop      chan struct{}
@@ -370,3 +371,6 @@ func (t *Transport) linkDown(l *link) {
 		}
 	}
 }
+
+// SetMouse selects the feature mask for subsequent connections.
+func (t *Transport) SetMouse(on bool) { t.optical.Store(on) }

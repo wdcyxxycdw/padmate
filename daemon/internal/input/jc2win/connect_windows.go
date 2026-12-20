@@ -206,7 +206,8 @@ func (t *Transport) open(l *link) (info LinkInfo, err error) {
 	}
 	s := time.Now()
 	h := &handshake{
-		gate: g, replies: l.replies, cancel: l.cancel, down: l.down, log: l.log,
+		optical: t.optical.Load(),
+		gate:    g, replies: l.replies, cancel: l.cancel, down: l.down, log: l.log,
 		side: l.side, player: l.player, timeout: replyTimeout, spacing: commandSpacing,
 	}
 	if info, err = h.run(); err != nil {

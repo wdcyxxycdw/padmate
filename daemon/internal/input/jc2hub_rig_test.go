@@ -189,7 +189,7 @@ func (k *tracker) see(e Event) {
 		} else {
 			h[e.Control] = e.Value
 		}
-	case DevicePower, DeviceState:
+	case DevicePower, DeviceState, OpticalMotion:
 	default:
 		k.errorf("unexpected %s", e.Kind)
 	}
