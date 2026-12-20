@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { modifierOrder, normaliseChord } from "../editor/shortcut-keys";
+import {
+  modifierOrder,
+  mouseButtons,
+  normaliseChord,
+} from "../editor/shortcut-keys";
 import { chordKeys } from "../ui/Keycaps";
 import { MAX_CAPTURE_KEYS } from "./capture-recorder";
 
@@ -20,9 +24,7 @@ const choices = [
   "PageUp",
   "PageDown",
   ...Array.from({ length: 20 }, (_, i) => `F${i + 1}`),
-  "MouseLeft",
-  "MouseRight",
-  "MouseMiddle",
+  ...mouseButtons,
 ];
 
 export function MacShortcut({

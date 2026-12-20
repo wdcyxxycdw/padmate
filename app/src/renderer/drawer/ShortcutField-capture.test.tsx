@@ -521,3 +521,28 @@ it("chooses Option+V without starting a capture or pressing the shortcut", () =>
     platform.mockRestore();
   }
 });
+
+it("offers Mac mouse side buttons and the hold-to-drag mode", () => {
+  const platform = vi
+    .spyOn(window.navigator, "platform", "get")
+    .mockReturnValue("MacIntel");
+  try {
+    editorAPIFixture();
+    render(<Draft />);
+    fireEvent.click(screen.getByText("手动设置快捷键"));
+    fireEvent.change(screen.getByLabelText("主键"), {
+      target: { value: "MouseX2" },
+    });
+    fireEvent.click(screen.getByText("应用快捷键"));
+    expect(press()).toMatchObject({ keys: "MouseX2" });
+    fireEvent.click(screen.getByText("单次"));
+    fireEvent.click(screen.getByText("按住拖动"));
+    expect(
+      screen
+        .getByRole("radio", { name: /^按住拖动/ })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+  } finally {
+    platform.mockRestore();
+  }
+});
