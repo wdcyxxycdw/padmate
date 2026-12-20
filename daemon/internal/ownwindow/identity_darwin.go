@@ -1,14 +1,23 @@
 package ownwindow
 
 /*
-#cgo CFLAGS: -x objective-c
-#cgo LDFLAGS: -framework AppKit
-#import <AppKit/AppKit.h>
+#cgo LDFLAGS: -framework ApplicationServices
+#include <ApplicationServices/ApplicationServices.h>
 #include <libproc.h>
 #include <unistd.h>
-static int foreground(void){
- @autoreleasepool { return NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier; }
+
+// NSWorkspace caches the frontmost application until the main AppKit run
+// loop runs. The daemon has no such loop, so query the process manager.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+static int foreground(void) {
+    ProcessSerialNumber front;
+    pid_t pid = 0;
+    if (GetFrontProcess(&front) != noErr || GetProcessPID(&front, &pid) != noErr)
+        return 0;
+    return pid > 0 ? pid : 0;
 }
+#pragma clang diagnostic pop
 static int ident(int pid,struct proc_bsdinfo* i){
  return proc_pidinfo(pid,PROC_PIDTBSDINFO,0,i,sizeof(*i))==sizeof(*i) && i->pbi_uid==geteuid();
 }
