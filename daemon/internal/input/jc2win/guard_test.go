@@ -103,10 +103,10 @@ func TestOnlyTheGateReachesTheWriter(t *testing.T) {
 	if total != 2 || perFile["connect_windows.go"] != 2 { // its declaration and its use
 		t.Errorf("commandWriter appears %v, want its declaration and one use in connect_windows.go", perFile)
 	}
-	// A gate is built once, with that writer, and its write is called once.
+	// Each transport builds one gate, with that writer, and its write is called once.
 	perFile, total = count(srcs, regexp.MustCompile(`&?gate\{`))
-	if total != 1 || perFile["connect_windows.go"] != 1 {
-		t.Errorf("gate is constructed %v, want once in connect_windows.go", perFile)
+	if total != 2 || perFile["connect_windows.go"] != 1 || perFile["radio_darwin.go"] != 1 {
+		t.Errorf("gate is constructed %v, want once per transport", perFile)
 	}
 	perFile, total = count(srcs, regexp.MustCompile(`\bg\.write\(|\bgate\.write\(`))
 	if total != 1 || perFile["gate.go"] != 1 {
