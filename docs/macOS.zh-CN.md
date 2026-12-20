@@ -14,4 +14,4 @@ Electron 编辑器启动 Go 守护进程，由 SDL 读取普通手柄。配置�
 
 运行 `(cd daemon && go test ./... && go vet ./...)` 和 `(cd app && npm run typecheck && npm test -- --exclude '**/updater-electron.test.ts')`。排除的套件针对 Windows 安装包更新源。在演练模式下检查热插拔、双摇杆、扳机、绑定和配置切换。实际使用配置前检查拔线、暂停、锁屏和唤醒时是否释放按键。
 
-预览版暂未移植 Windows 登录启动、托盘、已安装程序枚举、安装器和更新源。Joy-Con 2 蓝牙传输和光学位移分别提交。普通 SDL 手柄能用并不代表 Switch 2 Pro 已适配。
+在菜单栏的 Padmate 中可以暂停、恢复、释放按键和退出服务。应用选择器读取应用包，按可执行文件名匹配。安装版可向系统申请登录时启动。预览版不使用 Windows 安装器和更新源。Joy-Con 2 蓝牙传输和光学位移分别提交。普通 SDL 手柄能用并不代表 Switch 2 Pro 已适配。

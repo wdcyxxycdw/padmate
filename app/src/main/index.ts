@@ -50,6 +50,7 @@ import {
 import { joyCon2Handlers } from "./joycon2-handlers";
 import { libraryHandlers, uiResult } from "./library-handlers";
 import { MacCapture } from "./mac-capture";
+import { macHandlers, macMenu } from "./mac-desktop";
 import { macroHandlers } from "./macro-handlers";
 import { NativeCapture } from "./native-capture";
 import { OverlayController, overlayPageURL } from "./overlay";
@@ -680,6 +681,14 @@ function registerHandlers(update: UpdateController): void {
       },
     },
   };
+  if (process.platform === "darwin")
+    Object.assign(
+      editorHandlers,
+      macHandlers(
+        () => window ?? undefined,
+        app.isPackaged && !runtimeOptions().packagedTest,
+      ),
+    );
   for (const [name, item] of Object.entries(editorHandlers))
     handlers[name] = item.run;
   for (const [name, method] of Object.entries(methods))
@@ -772,6 +781,28 @@ app
       },
     });
     registerHandlers(updates);
+    if (process.platform === "darwin")
+      macMenu(
+        showExistingWindow,
+        (method) => manager?.call(method),
+        () => {
+          if (manager?.state.phase !== "connected") {
+            app.quit();
+            return;
+          }
+          const opts = runtimeOptions();
+          execFile(
+            opts.ctl,
+            ["quit", "--ipc-dir", opts.ipcDir],
+            { env: opts.childEnv },
+            (error) => {
+              if (error && !quitting)
+                dialog.showErrorBox("Padmate", error.message);
+              else if (!quitting) app.quit();
+            },
+          );
+        },
+      );
     // The installer an earlier update left is removed once the application
     // is that version.
     if (app.isPackaged) void removeStaleUpdate();
