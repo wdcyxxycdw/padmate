@@ -2269,6 +2269,14 @@
           "x-go-type": "*string",
           "x-go-field": "Mode"
         },
+        "modifierLeadMs": {
+          "description": "Press the modifiers this many milliseconds before the main key. Omit for simultaneous output. Only a single non-repeating keyboard chord with modifiers.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "x-go-type": "*int",
+          "x-go-field": "ModifierLeadMs"
+        },
         "repeat": {
           "description": "Optional repeat while the control is held; style follows mode by default.",
           "$ref": "#/$defs/repeat",

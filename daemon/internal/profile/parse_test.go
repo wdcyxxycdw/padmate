@@ -676,3 +676,19 @@ func TestParseCurveErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestModifierLeadErrors(t *testing.T) {
+	for _, fields := range []string{
+		`"keys":"A","modifierLeadMs":100`,
+		`"keys":"Ctrl+Shift","modifierLeadMs":100`,
+		`"keys":"Ctrl+MouseLeft","modifierLeadMs":100`,
+		`"keys":["Ctrl+Z"],"modifierLeadMs":100`,
+		`"keys":"Ctrl+Z","modifierLeadMs":100,"repeat":{"rateHz":10}`,
+		`"keys":"Ctrl+Z","modifierLeadMs":0`,
+		`"keys":"Ctrl+Z","modifierLeadMs":1001`,
+	} {
+		if p, _ := Parse([]byte(`{"schemaVersion":1,"name":"test","layers":{"base":{"east":{"press":{"type":"keys",` + fields + `}}}}}`)); p != nil {
+			t.Errorf("accepted %s", fields)
+		}
+	}
+}

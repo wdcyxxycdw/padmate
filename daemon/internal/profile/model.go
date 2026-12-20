@@ -406,12 +406,19 @@ func (g Gesture) Momentary() bool {
 	return false
 }
 
+// CanLeadModifiers limits staggered output to one keyboard shortcut.
+func (a *Action) CanLeadModifiers() bool {
+	_, mouse := a.Keys.Key().Mouse()
+	return a.Type == ActionKeys && a.Keys.IsValid() && a.Keys.Mods() != 0 && !a.Keys.Key().IsModifier() && !mouse && len(a.Sequence) == 0 && a.Repeat == nil
+}
+
 // Action is what a gesture does.
 type Action struct {
-	ID       string // JSON Pointer of the action object, such as "/layers/base/south/press"
-	Type     ActionType
-	Keys     keys.Chord // for ActionKeys
-	Sequence []keys.Chord
+	ModifierLeadMs int    // zero sends the chord together
+	ID             string // JSON Pointer of the action object, such as "/layers/base/south/press"
+	Type           ActionType
+	Keys           keys.Chord // for ActionKeys
+	Sequence       []keys.Chord
 	// Steps are the steps of an ActionSequence (ADR-0012): shortcuts to
 	// tap, waits and texts to type, in order. ActionText has none: its Text is the
 	// one text.

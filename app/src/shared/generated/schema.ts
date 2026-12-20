@@ -241,6 +241,7 @@ export type ProfileHudAction = {
 export type ProfileKeysAction = {
   "keys": string | Array<string>;
   "mode"?: "hold" | "tap";
+  "modifierLeadMs"?: number;
   "repeat"?: ProfileRepeat;
   "type": "keys";
 };

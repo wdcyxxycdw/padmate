@@ -52,7 +52,11 @@ import {
   stepKind,
   stepsAction,
 } from "../editor/sequence-model";
-import { effectiveKeysMode, type MouseKey } from "../editor/shortcut-keys";
+import {
+  canLeadModifiers,
+  effectiveKeysMode,
+  type MouseKey,
+} from "../editor/shortcut-keys";
 import { sortMacrosByName } from "../state/library-model";
 import { MacroContext, missingMacros } from "../state/macro-context";
 import type { Language } from "../state/store";
@@ -901,8 +905,63 @@ function KeysFields({
               language={language}
               value={keys.keys as string}
               physical={physical}
-              onChange={(next) => onChange({ ...keys, keys: next })}
+              onChange={(next) => {
+                const updated = { ...keys, keys: next };
+                if (!canLeadModifiers(next)) delete updated.modifierLeadMs;
+                onChange(updated);
+              }}
             />
+            {typeof keys.keys === "string" &&
+              !keys.repeat &&
+              canLeadModifiers(keys.keys) && (
+                <>
+                  <Segmented<"together" | "first">
+                    label={t("按键顺序", "Key order")}
+                    value={keys.modifierLeadMs ? "first" : "together"}
+                    options={[
+                      { value: "together", label: t("同时按", "Together") },
+                      {
+                        value: "first",
+                        label: t("先按住修饰键", "Modifiers first"),
+                      },
+                    ]}
+                    onChange={(order) => {
+                      const updated = { ...keys };
+                      if (order === "first")
+                        updated.modifierLeadMs = keys.modifierLeadMs ?? 150;
+                      else delete updated.modifierLeadMs;
+                      onChange(updated);
+                    }}
+                  />
+                  {keys.modifierLeadMs !== undefined && (
+                    <>
+                      <NumberField
+                        label={t("修饰键提前时间（ms）", "Modifier lead (ms)")}
+                        min={1}
+                        max={1000}
+                        optional={false}
+                        value={keys.modifierLeadMs}
+                        language={language}
+                        onChange={(ms) => {
+                          if (ms !== undefined)
+                            onChange({ ...keys, modifierLeadMs: ms });
+                        }}
+                      />
+                      <p className="drawer-hint">
+                        {effectiveKeysMode(gesture, keys) === "hold"
+                          ? t(
+                              "提前松开手柄键只会释放修饰键。等主键按下后，松手依次释放主键和修饰键。",
+                              "Release early to cancel the main key. Otherwise release the button to lift the main key, then the modifiers.",
+                            )
+                          : t(
+                              "点一下即可。等待后自动按下主键，先松主键，再松修饰键。",
+                              "Tap once. After the delay, the main key is pressed and released before the modifiers lift.",
+                            )}
+                      </p>
+                    </>
+                  )}
+                </>
+              )}
             {(gesture === "press" || gesture === "hold") &&
               typeof keys.keys === "string" &&
               keys.keys.trim() !== "" && (

@@ -273,6 +273,7 @@ type Feedback struct {
 // Engine is the mapping state of one slot. It is not safe for concurrent
 // use: it belongs to the slot's goroutine (ADR-0005).
 type Engine struct {
+	leads            []modifierLead
 	prog             *Program
 	out              Output
 	trace            func(Decision)
@@ -1291,6 +1292,10 @@ func (e *Engine) runAction(now clock.Time, c control.Control, st *ctlState, g Ge
 		e.runHUDAction(st, a)
 		return
 	}
+	if a.ModifierLeadMs > 0 {
+		e.beginLead(now, c, st, a, owner)
+		return
+	}
 	if len(a.Sequence) == 0 {
 		e.runChordAction(st, a, owner, a.Keys)
 	} else {
@@ -1420,6 +1425,9 @@ func (e *Engine) nextDeadline(settle bool) (clock.Time, bool) {
 			d, ok = t, true
 		}
 	}
+	for _, lead := range e.leads {
+		take(lead.at)
+	}
 	for c := range e.ctl {
 		if st := &e.ctl[c]; st.pending {
 			take(st.deadline)
@@ -1455,6 +1463,7 @@ func (e *Engine) nextDeadline(settle bool) (clock.Time, bool) {
 
 // Apply dispatches due work once; late repeats do not produce catch-up bursts.
 func (e *Engine) Apply(now clock.Time) {
+	e.applyLeads(now)
 	if e.sticky.pending && e.sticky.deadline <= now {
 		e.expireSticky()
 	}
@@ -1537,6 +1546,8 @@ func (e *Engine) CancelAll(now clock.Time) { e.cancelAll(now, true) }
 // mode "mouse" are left as they are: Reload, which takes the new settings into
 // them next, does not stop a stick that is still pushed.
 func (e *Engine) cancelAll(now clock.Time, lockPointer bool) {
+	// As with ordinary holds, the caller releases all owners together.
+	e.leads = nil
 	e.layerEpoch++
 	e.buffered = 0
 	for c := range e.ctl {
@@ -1824,6 +1835,7 @@ func (e *Engine) release(now clock.Time, in Input) {
 	// Stop repeating before a release action can start another tap. An active
 	// tap finishes its minimum duration; unsent taps of this owner are dropped.
 	owner := OwnerID{Source: SourceDecl, Cycle: st.cycle}
+	e.cancelSyncLead(c, owner)
 	e.stopRepeats(c)
 	b := st.binding
 	if !suppressActions && b != nil && !st.holding && !st.tapped && (b.Tap != nil || hasMulti(b)) {

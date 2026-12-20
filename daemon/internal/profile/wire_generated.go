@@ -78,22 +78,23 @@ type StickCalibration struct {
 }
 
 type wireAction struct {
-	Args    map[string]any  `json:"args"`
-	Factor  *float64        `json:"factor"`
-	File    string          `json:"file"`
-	Keys    json.RawMessage `json:"keys"`
-	Layer   string          `json:"layer"`
-	Layers  []string        `json:"layers"`
-	Mode    *string         `json:"mode"`
-	Name    string          `json:"name"`
-	Op      string          `json:"op"`
-	Profile string          `json:"profile"`
-	Repeat  *wireRepeat     `json:"repeat"`
-	Steps   []wireStep      `json:"steps"`
-	Text    string          `json:"text"`
-	Type    string          `json:"type"`
-	X       *float64        `json:"x"`
-	Y       *float64        `json:"y"`
+	Args           map[string]any  `json:"args"`
+	Factor         *float64        `json:"factor"`
+	File           string          `json:"file"`
+	Keys           json.RawMessage `json:"keys"`
+	Layer          string          `json:"layer"`
+	Layers         []string        `json:"layers"`
+	Mode           *string         `json:"mode"`
+	ModifierLeadMs *int            `json:"modifierLeadMs"`
+	Name           string          `json:"name"`
+	Op             string          `json:"op"`
+	Profile        string          `json:"profile"`
+	Repeat         *wireRepeat     `json:"repeat"`
+	Steps          []wireStep      `json:"steps"`
+	Text           string          `json:"text"`
+	Type           string          `json:"type"`
+	X              *float64        `json:"x"`
+	Y              *float64        `json:"y"`
 }
 
 type wireAnalog struct {

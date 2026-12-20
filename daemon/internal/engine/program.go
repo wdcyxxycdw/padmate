@@ -528,6 +528,8 @@ func checkAction(c control.Control, g Gesture, a *profile.Action) error {
 	switch {
 	case a.Type != profile.ActionKeys:
 		return fmt.Errorf("engine: action %s: unsupported type %s", a.ID, a.Type)
+	case a.ModifierLeadMs != 0 && (a.ModifierLeadMs < 1 || a.ModifierLeadMs > 1000 || !a.CanLeadModifiers()):
+		return fmt.Errorf("engine: action %s: invalid modifier lead", a.ID)
 	case !a.Keys.IsValid():
 		return fmt.Errorf("engine: action %s: no keys", a.ID)
 	case a.Mode != profile.ModeHold && a.Mode != profile.ModeTap:
