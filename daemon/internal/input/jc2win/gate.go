@@ -123,6 +123,9 @@ type handshake struct {
 	spacing time.Duration // between commands
 }
 
+// SetMouse selects the feature mask before the first command is sent.
+func (h *handshake) SetMouse(on bool) { h.optical = on }
+
 // run does the conversation. Failing to get a reply to the two commands that
 // turn the reports on is an error; the rest only leaves its field of LinkInfo
 // empty. Cancellation, a dropped link and a failed write end it at once.
