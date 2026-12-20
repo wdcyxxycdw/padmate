@@ -47,11 +47,14 @@ func proAxis(n int) int16 {
 }
 
 type proPacket struct {
-	port uint32
-	at   time.Time
-	data [64]byte
+	vader bool
+	port  uint32
+	at    time.Time
+	data  [64]byte
 }
 type proPad struct {
+	vader bool
+	names []string
 	info  *DeviceInfo
 	last  time.Time
 	state proState
@@ -94,20 +97,32 @@ func (r *proInputs) remove(port uint32, t uint64, emit func(Event)) {
 func (r *proInputs) pump(now time.Time, t uint64, emit func(Event)) {
 	for range len(r.reports) {
 		p := <-r.reports
-		s, ok := decodePro(p.data[:])
+		var s proState
+		var ok bool
+		names, info := proButtons[:], proInfo
+		if p.vader {
+			names, info = vaderButtons[:], vaderInfo
+			s, ok = decodeVader(p.data[:20])
+		} else {
+			s, ok = decodePro(p.data[:])
+		}
 		if !ok || now.Sub(p.at) > 300*time.Millisecond {
 			r.remove(p.port, t, emit)
 			continue
 		}
 		pad := r.pads[p.port]
+		if pad != nil && pad.vader != p.vader {
+			r.remove(p.port, t, emit)
+			pad = nil
+		}
 		if pad == nil {
 			r.next++
-			pad = &proPad{info: proInfo(r.next, p.port)}
+			pad = &proPad{info: info(r.next, p.port), vader: p.vader, names: names}
 			r.pads[p.port] = pad
 			emit(Event{Time: t, Device: r.next, Kind: DeviceAdded, Info: pad.info})
 		}
 		pad.last = p.at
-		for i, name := range proButtons {
+		for i, name := range pad.names {
 			mask := uint32(1) << i
 			if name == "" || (s.buttons^pad.state.buttons)&mask == 0 {
 				continue
@@ -126,7 +141,8 @@ func (r *proInputs) pump(now time.Time, t uint64, emit func(Event)) {
 		pad.state = s
 	}
 	for port, pad := range r.pads {
-		if now.Sub(pad.last) > 300*time.Millisecond {
+		// XUSB sends changes only. Its USB completion signals disconnect.
+		if !pad.vader && now.Sub(pad.last) > 300*time.Millisecond {
 			r.remove(port, t, emit)
 		}
 	}
@@ -143,7 +159,7 @@ func (s *Source) scanPro() {
 		if s.watch != nil {
 			s.watch.Observe(Event{Kind: DeviceAdded, Time: t, Device: pad.info.ID, Info: pad.info})
 		}
-		for i, name := range proButtons {
+		for i, name := range pad.names {
 			if name != "" && pad.state.buttons&(1<<i) != 0 {
 				state.Buttons = append(state.Buttons, name)
 				if s.watch != nil {

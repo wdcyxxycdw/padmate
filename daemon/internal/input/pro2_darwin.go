@@ -5,6 +5,9 @@ package input
 #include <IOKit/hid/IOHIDManager.h>
 int proEnable(uint32_t location);
 IOHIDManagerRef proStart(uintptr_t);
+typedef struct Vader Vader;
+Vader *vaderScan(Vader *, uintptr_t);
+void vaderStop(Vader *);
 void proRun(void);
 void proEnd(IOHIDManagerRef);
 */
@@ -35,6 +38,10 @@ func proChange(handle C.uintptr_t, location C.uint32_t, kind C.int, data *C.uint
 	}
 	delete(r.pending, port)
 	p := proPacket{port: port, at: time.Now()}
+	if kind == 3 {
+		p.vader = true
+		copy(p.data[:], unsafe.Slice((*byte)(unsafe.Pointer(data)), 20))
+	}
 	if kind == 2 {
 		copy(p.data[:], unsafe.Slice((*byte)(unsafe.Pointer(data)), len(p.data)))
 	}
@@ -56,11 +63,18 @@ func readPro(r *proInputs) {
 		return
 	}
 	defer C.proEnd(m)
+	var devices *C.Vader
+	defer func() { C.vaderStop(devices) }()
+	var scan time.Time
 	for {
 		select {
 		case <-r.stop:
 			return
 		default:
+		}
+		if time.Now().After(scan) {
+			devices = C.vaderScan(devices, C.uintptr_t(handle))
+			scan = time.Now().Add(time.Second)
 		}
 		C.proRun()
 		for port, after := range reader.pending {

@@ -120,8 +120,8 @@ type Options struct {
 	// monitor" and "record" and most tests do, and as it is outside Windows.
 	JoyCon2 *JoyCon2Options
 
-	// Switch2ProUSB enables native wired input on macOS for PID 2069.
-	Switch2ProUSB bool
+	// NativeUSB enables wired Switch 2 Pro and Vader 5 Pro input on macOS.
+	NativeUSB bool
 }
 
 // Source reads gamepads through SDL on T-input, its own locked OS thread.
@@ -331,7 +331,7 @@ func Open(opts Options) (*Source, error) {
 		rawEvents: make(chan RawEvent, rawBuffer),
 		mappings:  mappings,
 		mapFile:   mapFile,
-		proUSB:    opts.Switch2ProUSB,
+		proUSB:    opts.NativeUSB,
 		joyOpts:   opts.JoyCon2,
 	}
 	// The first latency.Now looks up QueryPerformanceCounter and the first Freq
