@@ -902,10 +902,10 @@ app
         trayExit: () => {
           trayExiting = true;
           manager?.exiting();
+          if (capture instanceof MacCapture) capture.disconnected();
           capture.stop("exit");
           padCapture.disconnected();
           rawWatch.reset();
-          if (capture instanceof MacCapture) capture.disconnected();
           void exitAfterSaves({
             settle: () => closeGuard.settle(EXIT_WAIT_MS),
             ready: () => manager?.call("ui.exitReady", {}),
@@ -919,10 +919,10 @@ app
       }),
       (state) => {
         if (state.phase !== "connected") {
+          if (capture instanceof MacCapture) capture.disconnected();
           capture.stop("disconnected");
           padCapture.disconnected();
           rawWatch.reset();
-          if (capture instanceof MacCapture) capture.disconnected();
           events.clear();
           // No state event will say the hints or panels ended.
           hints.clear();
