@@ -127,3 +127,10 @@ export function MacShortcut({
     </div>
   );
 }
+
+export function isMacDrag(value: unknown) {
+  if (typeof value !== "string" || !navigator.platform?.startsWith("Mac"))
+    return false;
+  const key = normaliseChord(value)?.split("+").at(-1);
+  return mouseButtons.some((button) => button === key);
+}

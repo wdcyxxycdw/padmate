@@ -52,12 +52,7 @@ import {
   stepKind,
   stepsAction,
 } from "../editor/sequence-model";
-import {
-  effectiveKeysMode,
-  type MouseKey,
-  mouseButtons,
-  normaliseChord,
-} from "../editor/shortcut-keys";
+import { effectiveKeysMode, type MouseKey } from "../editor/shortcut-keys";
 import { sortMacrosByName } from "../state/library-model";
 import { MacroContext, missingMacros } from "../state/macro-context";
 import type { Language } from "../state/store";
@@ -83,7 +78,7 @@ import {
   GestureCard,
   gestureSummary,
 } from "./GestureCard";
-import { MacShortcut } from "./MacShortcut";
+import { isMacDrag, MacShortcut } from "./MacShortcut";
 import {
   StepButtons,
   type StepMoves,
@@ -826,13 +821,7 @@ function KeysFields({
   }, [value]);
   const steps = actionSteps(value);
   const keys = value.type === "keys" ? value : null;
-  const mainKey =
-    typeof keys?.keys === "string"
-      ? normaliseChord(keys.keys)?.split("+").at(-1)
-      : null;
-  const drag =
-    navigator.platform?.startsWith("Mac") &&
-    mouseButtons.some((button) => button === mainKey);
+  const drag = isMacDrag(keys?.keys);
   const setSteps = (next: Step[], focus?: StepFocus) => {
     if (focus) refocus.current = focus;
     onChange(stepsAction(next, value));
