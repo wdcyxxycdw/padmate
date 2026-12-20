@@ -154,5 +154,6 @@ func (s *Source) reenumerate(ctx context.Context) error {
 		s.send(Event{Time: now, Device: d.pub, Kind: DeviceState, Snapshot: state})
 	}
 	s.reenumerateJoyCon2()
+	s.scanUSB()
 	return nil
 }

@@ -119,6 +119,9 @@ type Options struct {
 	// them as gamepads next to SDL's. nil leaves it off, as "padmatectl
 	// monitor" and "record" and most tests do, and as it is outside Windows.
 	JoyCon2 *JoyCon2Options
+
+	// NativeUSB enables wired Switch 2 Pro and XUSB input on macOS.
+	NativeUSB bool
 }
 
 // Source reads gamepads through SDL on T-input, its own locked OS thread.
@@ -200,6 +203,9 @@ type Source struct {
 	joyOpts *JoyCon2Options
 	joy     *joyCon2Hub
 	joyErr  error
+
+	usb       *usbInputs
+	nativeUSB bool
 }
 
 // deviceKind says how T-input reads a device. SDL changes it when a mapping
@@ -325,6 +331,7 @@ func Open(opts Options) (*Source, error) {
 		rawEvents: make(chan RawEvent, rawBuffer),
 		mappings:  mappings,
 		mapFile:   mapFile,
+		nativeUSB: opts.NativeUSB,
 		joyOpts:   opts.JoyCon2,
 	}
 	// The first latency.Now looks up QueryPerformanceCounter and the first Freq
@@ -575,6 +582,9 @@ func (s *Source) init(hints []Hint) error {
 	if s.onCombo != nil {
 		s.watch = NewComboWatch(s.comboPick())
 	}
+	if s.nativeUSB && runtime.GOOS == "darwin" {
+		s.usb = newUSBInputs()
+	}
 	s.startJoyCon2() // after the hints and the watch: it reads both
 	return nil
 }
@@ -641,6 +651,9 @@ func (s *Source) loop() {
 		s.flush()
 		s.flushRaw()
 		s.pumpJoyCon2()
+		if s.usb != nil {
+			s.usb.pump(time.Now(), s.ticks(), s.emit)
+		}
 		if sdl.WaitEventTimeout(&ev, waitMS) {
 			s.stamp = latency.Now() // the start of the latency statistics
 			s.handle(&ev)
@@ -687,6 +700,9 @@ func (s *Source) fireDue(now uint64) {
 // before it in time, and shows e to the watch, which so sees the button
 // events that send drops.
 func (s *Source) emit(e Event) {
+	if s.usb != nil && (e.Kind == DeviceAdded || e.Kind == DeviceRemoved) {
+		s.usb.trackSDL(e, s.emit)
+	}
 	if s.watch != nil {
 		s.fireDue(e.Time)
 		s.watch.Observe(e)
@@ -700,6 +716,13 @@ func (s *Source) shutdown() {
 	// The Joy-Con 2 gamepads are reported removed and the transport is closed
 	// before SDL goes, so that nothing it started outlives the Source.
 	s.closeJoyCon2()
+	if s.usb != nil {
+		close(s.usb.stop)
+		<-s.usb.done
+		for port := range s.usb.pads {
+			s.usb.remove(port, s.ticks(), s.emit)
+		}
+	}
 	for _, v := range s.virtuals {
 		// The removal is not reported: the Events channel closes next.
 		_ = s.detach(v)

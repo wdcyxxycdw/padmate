@@ -504,7 +504,7 @@ func startLive(ctx context.Context, cfg liveConfig) (run *liveRun, err error) {
 			},
 		}
 	}
-	src, err := open(input.Options{JoyCon2: joy, Hints: opts.hints, OnCombo: func() {
+	src, err := open(input.Options{NativeUSB: cfg.open == nil && opts.fakeInput != "ipc", JoyCon2: joy, Hints: opts.hints, OnCombo: func() {
 		if l := loopRef.Load(); l != nil {
 			l.Block(true)
 		}
