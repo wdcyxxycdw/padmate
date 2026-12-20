@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process";
 import { appendFile, lstat } from "node:fs/promises";
-import { extname, isAbsolute, join, resolve } from "node:path";
+import { win32 } from "node:path";
+
+const { extname, isAbsolute, join, resolve } = win32;
 
 export interface EditorLauncherOptions {
   // The program Windows runs for vscode:// links, from

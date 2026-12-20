@@ -49,6 +49,7 @@ import {
 } from "./installed-apps";
 import { joyCon2Handlers } from "./joycon2-handlers";
 import { libraryHandlers, uiResult } from "./library-handlers";
+import { MacCapture } from "./mac-capture";
 import { macroHandlers } from "./macro-handlers";
 import { NativeCapture } from "./native-capture";
 import { OverlayController, overlayPageURL } from "./overlay";
@@ -102,6 +103,10 @@ app.setPath("userData", browserData);
 // starts padmate again; a second instance does nothing but bring the first
 // one's window to the front.
 const firstInstance = claimSingleInstance(app, showExistingWindow);
+if (process.platform === "darwin")
+  app.on("activate", () => {
+    if (window) showExistingWindow();
+  });
 
 let window: BrowserWindow | undefined;
 // ADR-0018: the automatic update, made when the app is ready.
@@ -140,31 +145,49 @@ const closeGuard = new CloseGuard({
     if (window && !window.isDestroyed()) window.close();
   },
 });
-const capture = new NativeCapture({
-  focused: () =>
-    !!window &&
-    !window.isDestroyed() &&
-    window.isFocused() &&
-    manager?.state.phase === "connected",
-  spawn: () => {
-    const options = runtimeOptions();
-    return spawn(
-      options.ctl,
-      [
-        "keyboard-capture",
-        "--ipc-dir",
-        options.ipcDir,
-        "--ui-pid",
-        String(process.pid),
-      ],
-      { windowsHide: true, shell: false, stdio: "pipe", env: options.childEnv },
-    );
-  },
-  notify: (event) => {
-    if (window && !window.isDestroyed())
-      window.webContents.send("padmate:keyboardCapture", event);
-  },
-});
+const capture =
+  process.platform === "darwin"
+    ? new MacCapture(
+        new PadCapture({
+          call: (method) => manager?.call(method),
+          focused: () =>
+            !!window && !window.isDestroyed() && window.isFocused(),
+        }),
+        (event) => {
+          if (window && !window.isDestroyed())
+            window.webContents.send("padmate:keyboardCapture", event);
+        },
+      )
+    : new NativeCapture({
+        focused: () =>
+          !!window &&
+          !window.isDestroyed() &&
+          window.isFocused() &&
+          manager?.state.phase === "connected",
+        spawn: () => {
+          const options = runtimeOptions();
+          return spawn(
+            options.ctl,
+            [
+              "keyboard-capture",
+              "--ipc-dir",
+              options.ipcDir,
+              "--ui-pid",
+              String(process.pid),
+            ],
+            {
+              windowsHide: true,
+              shell: false,
+              stdio: "pipe",
+              env: options.childEnv,
+            },
+          );
+        },
+        notify: (event) => {
+          if (window && !window.isDestroyed())
+            window.webContents.send("padmate:keyboardCapture", event);
+        },
+      });
 const padCapture = new PadCapture({
   call: (method) => manager?.call(method),
   focused: () =>
@@ -407,6 +430,12 @@ function uiUnavailable(): void {
 function openEditor(): (path: string) => Promise<boolean> {
   const log = runtimeOptions().editorLog;
   if (log) return editorRecorder(log);
+  if (process.platform === "darwin")
+    return (file) =>
+      startDetached("/usr/bin/open", ["-e", "--", file]).then(
+        () => true,
+        () => false,
+      );
   return editorLauncher({
     vscode: async () =>
       (await app.getApplicationInfoForProtocol("vscode://")).path,
@@ -760,6 +789,10 @@ app
       },
     });
     window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    if (capture instanceof MacCapture)
+      window.webContents.on("before-input-event", (event, input) =>
+        capture.input(event, input),
+      );
     window.webContents.on("will-navigate", (event) => event.preventDefault());
     window.webContents.on("will-attach-webview", (event) =>
       event.preventDefault(),
@@ -872,6 +905,7 @@ app
           capture.stop("exit");
           padCapture.disconnected();
           rawWatch.reset();
+          if (capture instanceof MacCapture) capture.disconnected();
           void exitAfterSaves({
             settle: () => closeGuard.settle(EXIT_WAIT_MS),
             ready: () => manager?.call("ui.exitReady", {}),
@@ -888,6 +922,7 @@ app
           capture.stop("disconnected");
           padCapture.disconnected();
           rawWatch.reset();
+          if (capture instanceof MacCapture) capture.disconnected();
           events.clear();
           // No state event will say the hints or panels ended.
           hints.clear();

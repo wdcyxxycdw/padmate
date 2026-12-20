@@ -698,7 +698,7 @@ func (l *Library) ScriptPath(id string) (string, error) {
 	slashed := strings.ReplaceAll(entry, `\`, "/")
 	cleaned := path.Clean(slashed)
 	elems := strings.Split(cleaned, "/")
-	if filepath.IsAbs(entry) || filepath.VolumeName(entry) != "" || path.IsAbs(slashed) || elems[0] == ".." || cleaned == "." || profile.IsHistoryDir(elems[0]) {
+	if strings.Contains(elems[0], ":") || filepath.IsAbs(entry) || filepath.VolumeName(entry) != "" || path.IsAbs(slashed) || elems[0] == ".." || cleaned == "." || profile.IsHistoryDir(elems[0]) {
 		return "", &UnsupportedError{Path: folderID + "/" + slashed, Reason: "is not a file of the profile folder"}
 	}
 	profiles, err := os.OpenRoot(filepath.Join(l.dir, "profiles"))

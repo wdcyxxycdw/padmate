@@ -1,0 +1,18 @@
+appId: io.github.wdcyxxycdw.padmate
+productName: Padmate
+directories:
+  output: ../dist/macos
+electronDist: node_modules/electron/dist
+npmRebuild: false
+files:
+  - out/**
+  - package.json
+  - "!node_modules"
+extraResources:
+  - from: ../.cache/ui-bin
+    to: bin
+    filter: [padmated, padmatectl, libSDL3.dylib, SDL3-license.txt]
+mac:
+  identity: null
+  extendInfo:
+    NSBluetoothAlwaysUsageDescription: Connect controllers and read their input.

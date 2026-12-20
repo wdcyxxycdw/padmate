@@ -1,5 +1,7 @@
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { win32 } from "node:path";
+
+const { join } = win32;
 
 // The constants of the automatic update (ADR-0018). Only Main uses
 // them; the window never names a URL or a folder.

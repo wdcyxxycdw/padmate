@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -76,7 +77,11 @@ func (m mappingSet) dbText() string {
 	var b strings.Builder
 	b.WriteString("# padmate custom gamepad mappings; rewritten by padmated\n")
 	for _, g := range m.guids() {
-		b.WriteString(m[g].DBLine())
+		line := m[g].DBLine()
+		if runtime.GOOS == "darwin" {
+			line = strings.Replace(line, ",platform:Windows,", ",platform:Mac OS X,", 1)
+		}
+		b.WriteString(line)
 		b.WriteByte('\n')
 	}
 	return b.String()

@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { join, resolve } from "node:path";
+import { posix, win32 } from "node:path";
 
 export interface RuntimeContext {
   packaged: boolean;
+  platform?: NodeJS.Platform;
   root: string;
   resources: string;
   appData: string;
@@ -36,6 +37,8 @@ export function loopbackFeed(text: string | undefined): string | undefined {
 
 export function resolveRuntimeOptions(context: RuntimeContext) {
   const { packaged, root, resources, appData, env } = context;
+  const mac = context.platform === "darwin";
+  const { join, resolve } = mac ? posix : win32;
   const cache = join(root, ".cache");
   // A test that launches the installed application (the Playwright spec
   // app/tests/e2e/packaged.spec.ts) names three private folders and
@@ -61,7 +64,11 @@ export function resolveRuntimeOptions(context: RuntimeContext) {
   const ipcDir = isolatedValue(
     "PADMATE_UI_IPC_DIR",
     packaged
-      ? join(env.LOCALAPPDATA || appData, "padmate", "run")
+      ? join(
+          mac ? resolve(appData, "..", "Caches") : env.LOCALAPPDATA || appData,
+          "padmate",
+          "run",
+        )
       : join(cache, "ui-run"),
   );
   const dataDir = isolatedValue(
@@ -88,14 +95,18 @@ export function resolveRuntimeOptions(context: RuntimeContext) {
   const mutex = `Local\\padmate-ui-dev-${identity}`;
   const daemon = developmentValue(
     "PADMATE_UI_DAEMON",
-    join(bin, "padmated.exe"),
+    join(bin, mac ? "padmated" : "padmated.exe"),
   );
-  const ctl = developmentValue("PADMATE_UI_CTL", join(bin, "padmatectl.exe"));
+  const ctl = developmentValue(
+    "PADMATE_UI_CTL",
+    join(bin, mac ? "padmatectl" : "padmatectl.exe"),
+  );
   // A release daemon has no linker flags (developmentLinkerFlags): the pipe,
   // and for a packaged test the discovery folder, come in the environment
   // (daemon/cmd/padmated/isolation.go).
   const childEnv = {
     ...env,
+    ...(mac && isolated ? { PADMATE_IPC_DIR: ipcDir } : {}),
     ...(isolated ? { LOCALAPPDATA: localAppData, PADMATE_PIPE: pipe } : {}),
     ...(packagedTest
       ? { APPDATA: join(daemonHome, "Roaming"), PADMATE_IPC_DIR: ipcDir }

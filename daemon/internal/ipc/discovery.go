@@ -12,6 +12,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 )
@@ -36,8 +37,12 @@ func validPipe(name string) bool {
 	return suffix != "" && len(name) <= 240 && !strings.ContainsAny(suffix, "\\/\x00\r\n")
 }
 
+func validSocket(name string) bool {
+	return runtime.GOOS == "darwin" && len(name) < 104 && strings.HasPrefix(name, "/tmp/padmate-") && filepath.Dir(filepath.Dir(name)) == "/tmp" && filepath.Base(name) == "control.sock" && filepath.Clean(name) == name && !strings.ContainsAny(name, "\x00\r\n")
+}
+
 func (d Discovery) validate() error {
-	if !validPipe(d.Pipe) || d.PID == 0 || d.Protocol != Protocol {
+	if (!validPipe(d.Pipe) && !validSocket(d.Pipe)) || d.PID == 0 || d.Protocol != Protocol {
 		return errors.New("ipc: invalid discovery endpoint or protocol")
 	}
 	token, err := hex.DecodeString(d.Token)

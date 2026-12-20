@@ -1,0 +1,17 @@
+# macOS desktop preview
+
+The Electron editor starts the Go daemon. SDL handles gamepads. Profiles, macros, the mapping engine and the output arbiter are shared with Windows. CoreGraphics sends keyboard, pointer and wheel events. In a shortcut, Win means Command and Alt means Option. Recording only sees keys delivered to the focused editor. System-reserved shortcuts may require manual entry.
+
+## Build on a Mac
+
+Install Xcode command line tools, Go matching daemon/go.mod, Node and npm. From the project root, run `(cd app && npm ci)`, then `app/scripts/build-mac.sh --dev` for a dry run. The script verifies the SDL 3.4.16 disk image before mounting it.
+
+For a local bundle run `PADMATE_SIGN_IDENTITY="Your code signing identity" app/scripts/build-mac.sh`. Use the same keychain identity for every build. The default name is Padmate Local Development. Copy the resulting Padmate.app from dist/macos to a fixed location. The bundle is for local use and has no notarization or automatic updater.
+
+The installed application enables output. Grant Accessibility on first launch and restart if needed. Closing the editor leaves mapping active. To stop the service, close the editor and run `~/Applications/Padmate.app/Contents/Resources/bin/padmatectl quit` (adjust the path if installed elsewhere).
+
+## Verification and scope
+
+Run `(cd daemon && go test ./... && go vet ./...)` and `(cd app && npm run typecheck && npm test -- --exclude '**/updater-electron.test.ts')`. The excluded suite exercises the Windows installer feed. In dry run, check hotplug, both sticks, triggers, bindings and profile changes. Check releases on unplug, pause, lock and wake before relying on a real profile.
+
+Windows startup registration, tray controls, installed-program discovery, the installer and update feed are outside this preview. The Joy-Con 2 Bluetooth transport and optical motion are separate changes. SDL recognition alone does not establish Switch 2 Pro support.
