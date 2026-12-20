@@ -795,6 +795,25 @@ export function App({ store }: { store: PadmateStore }) {
             )}
           </div>
           <div className="topbar-end">
+            {overview && devices.length > 1 && (
+              <MenuButton
+                label={tx(language, "切换手柄", "Switch controller")}
+                icon="pad"
+                items={devices.map(({ info }, index) => ({
+                  kind: "radio" as const,
+                  label:
+                    devices.filter((d) => d.info.name === info.name).length > 1
+                      ? `${info.name} · ${index + 1}`
+                      : info.name,
+                  checked: device?.info.id === info.id,
+                  onSelect: () => {
+                    if (info.id !== state.selectedDevice)
+                      setSelected(undefined);
+                    state.selectDevice(info.id);
+                  },
+                }))}
+              />
+            )}
             <StatusPill state={state} t={t} />
             <PauseButton state={state} t={t} />
             {overview && (

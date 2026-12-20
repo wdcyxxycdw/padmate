@@ -8,6 +8,8 @@ The “Mapping” page is the main page of padmate.
 
 The middle of the page shows a front-facing 3D controller. Each key has a tag beside it.
 
+When several controllers are connected, use **Switch controller** in the top bar to choose which one to display. When a selected Bluetooth Joy-Con 2 joins or leaves a pair, the model follows the new layout.
+
 - The tag says what the key does. A key that is not set yet says “Not set”, and a key handled by a script says “Handled by a script”. See [Scripts](08-scripts.md).
 - Click a tag to open the settings of that key.
 - The tag of a stick has two cells: “Move” above for pushing the stick, “Press” below for pressing it down.
