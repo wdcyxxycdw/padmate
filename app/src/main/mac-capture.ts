@@ -43,6 +43,7 @@ export function macChord(
 
 // Only intercept the focused editor's events, never install a global hook.
 export class MacCapture {
+  private readonly held = new Set<string>();
   private id = 0;
   private active = false;
   private timer?: ReturnType<typeof setTimeout>;
@@ -67,8 +68,40 @@ export class MacCapture {
   input(event: { preventDefault(): void }, input: Input) {
     if (!this.active) return;
     event.preventDefault();
-    if (input.type !== "keyDown" || input.isAutoRepeat || !this.timer) return;
-    const chord = macChord(input);
+    const modifier = /^(Alt|Meta|Control|Shift)(Left|Right)$/.test(input.code);
+    if (input.type === "keyUp") {
+      if (
+        modifier &&
+        this.held.delete(input.code) &&
+        !this.held.size &&
+        this.timer
+      )
+        this.stop("stopped");
+      return;
+    }
+    if (input.type !== "keyDown" || input.isAutoRepeat) return;
+    if (modifier) this.held.add(input.code);
+    if (!this.timer) return;
+    // Option can produce a composed character (e.g. √ for Option+V).
+    // Keep the physical modifiers even when the text event omits a flag.
+    const down = (name: string) =>
+      this.held.has(`${name}Left`) || this.held.has(`${name}Right`);
+    const flags = {
+      control: input.control || down("Control"),
+      alt: input.alt || down("Alt") || input.modifiers?.includes("alt"),
+      shift: input.shift || down("Shift"),
+      meta: input.meta || down("Meta"),
+    };
+    const chord = modifier
+      ? [
+          flags.control && "Ctrl",
+          flags.alt && "Alt",
+          flags.shift && "Shift",
+          flags.meta && "Win",
+        ]
+          .filter(Boolean)
+          .join("+")
+      : macChord({ ...flags, code: input.code });
     if (chord)
       this.notify({
         session: this.id,
@@ -86,6 +119,7 @@ export class MacCapture {
   stop(reason: string) {
     if (!this.active) return;
     this.active = false;
+    this.held.clear();
     clearTimeout(this.timer);
     this.timer = undefined;
     this.lease.stop();

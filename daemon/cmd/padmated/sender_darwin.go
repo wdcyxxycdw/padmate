@@ -3,6 +3,7 @@ package main
 /*
 #cgo LDFLAGS: -framework CoreGraphics -framework CoreFoundation
 #include <CoreGraphics/CoreGraphics.h>
+#include <IOKit/hidsystem/IOLLEvent.h>
 static int mouseEvent(int button,int up,int mode,int dx,int dy,int count){
  CGEventRef read=CGEventCreate(NULL);
  if(!read)return 0;
@@ -90,25 +91,8 @@ func (s *macSender) send(e output.KeyEvent) bool {
 		if !ok && !e.Unicode {
 			return false
 		}
-		var mask uint64
-		switch code {
-		case 54, 55:
-			mask = C.kCGEventFlagMaskCommand
-		case 56, 60:
-			mask = C.kCGEventFlagMaskShift
-		case 58, 61:
-			mask = C.kCGEventFlagMaskAlternate
-		case 59, 62:
-			mask = C.kCGEventFlagMaskControl
-		}
-		s.modifiers[code] = mask
-		if e.Up {
-			s.modifiers[code] = 0
-		}
-		var flags uint64
-		for _, m := range s.modifiers {
-			flags |= m
-		}
+		mask := modifierMask(code)
+		flags := s.updateFlags(code, e.Up)
 		return C.keyboard(C.int(code), bit(e.Up), bit(mask != 0), C.uint64_t(flags), bit(e.Unicode), C.UniChar(e.Unit)) != 0
 	case keys.MouseMove, keys.MouseJump:
 		btn := -1
@@ -149,4 +133,40 @@ func (s *macSender) send(e output.KeyEvent) bool {
 	}
 	s.buttons[b] = !e.Up
 	return true
+}
+
+// Global shortcut listeners may distinguish the two Option keys. A native
+// flagsChanged event carries both the common flag and the device-side bit.
+func modifierMask(code int) uint64 {
+	switch code {
+	case 54:
+		return C.kCGEventFlagMaskCommand | C.NX_DEVICERCMDKEYMASK
+	case 55:
+		return C.kCGEventFlagMaskCommand | C.NX_DEVICELCMDKEYMASK
+	case 56:
+		return C.kCGEventFlagMaskShift | C.NX_DEVICELSHIFTKEYMASK
+	case 60:
+		return C.kCGEventFlagMaskShift | C.NX_DEVICERSHIFTKEYMASK
+	case 58:
+		return C.kCGEventFlagMaskAlternate | C.NX_DEVICELALTKEYMASK
+	case 61:
+		return C.kCGEventFlagMaskAlternate | C.NX_DEVICERALTKEYMASK
+	case 59:
+		return C.kCGEventFlagMaskControl | C.NX_DEVICELCTLKEYMASK
+	case 62:
+		return C.kCGEventFlagMaskControl | C.NX_DEVICERCTLKEYMASK
+	}
+	return 0
+}
+
+func (s *macSender) updateFlags(code int, up bool) uint64 {
+	s.modifiers[code] = modifierMask(code)
+	if up {
+		s.modifiers[code] = 0
+	}
+	var flags uint64
+	for _, m := range s.modifiers {
+		flags |= m
+	}
+	return flags
 }

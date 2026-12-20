@@ -52,7 +52,12 @@ import {
   stepKind,
   stepsAction,
 } from "../editor/sequence-model";
-import { effectiveKeysMode, type MouseKey } from "../editor/shortcut-keys";
+import {
+  effectiveKeysMode,
+  type MouseKey,
+  mouseButtons,
+  normaliseChord,
+} from "../editor/shortcut-keys";
 import { sortMacrosByName } from "../state/library-model";
 import { MacroContext, missingMacros } from "../state/macro-context";
 import type { Language } from "../state/store";
@@ -78,6 +83,7 @@ import {
   GestureCard,
   gestureSummary,
 } from "./GestureCard";
+import { MacShortcut } from "./MacShortcut";
 import {
   StepButtons,
   type StepMoves,
@@ -712,6 +718,16 @@ function ShortcutField({
           )}
         </div>
       )}
+      {!active &&
+        variant === "full" &&
+        navigator.platform?.startsWith("Mac") && (
+          <MacShortcut
+            key={value}
+            value={value}
+            onChange={onChange}
+            en={language === "en"}
+          />
+        )}
       {active && (
         <p className="drawer-hint" role="status">
           <Icon name="info" size={14} stroke={2} />
@@ -810,6 +826,13 @@ function KeysFields({
   }, [value]);
   const steps = actionSteps(value);
   const keys = value.type === "keys" ? value : null;
+  const mainKey =
+    typeof keys?.keys === "string"
+      ? normaliseChord(keys.keys)?.split("+").at(-1)
+      : null;
+  const drag =
+    navigator.platform?.startsWith("Mac") &&
+    mouseButtons.some((button) => button === mainKey);
   const setSteps = (next: Step[], focus?: StepFocus) => {
     if (focus) refocus.current = focus;
     onChange(stepsAction(next, value));
@@ -930,13 +953,22 @@ function KeysFields({
                       value: "hold",
                       label: (
                         <>
-                          <span>{t("同步", "Sync")}</span>
+                          <span>
+                            {drag
+                              ? t("按住拖动", "Hold to drag")
+                              : t("同步", "Sync")}
+                          </span>
                           {t("", " ")}
                           <span className="segmented-note">
-                            {t(
-                              "（随手柄键按下和松开）",
-                              "(held while the button is held)",
-                            )}
+                            {drag
+                              ? t(
+                                  "（移动指针，松开即放下）",
+                                  "(move pointer, release to drop)",
+                                )
+                              : t(
+                                  "（随手柄键按下和松开）",
+                                  "(held while the button is held)",
+                                )}
                           </span>
                         </>
                       ),

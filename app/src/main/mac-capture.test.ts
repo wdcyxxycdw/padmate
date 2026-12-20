@@ -36,3 +36,64 @@ it("uses the Darwin helpers and private dry run", () => {
   expect(options.childEnv.PADMATE_IPC_DIR).toBe(options.ipcDir);
   expect(options.daemonLaunch("report").args).toContain("--dry-run");
 });
+
+it.each(["AltLeft", "AltRight"])(
+  "records %s plus V even when Option changes the text",
+  async (code) => {
+    const notify = vi.fn();
+    const capture = new MacCapture(
+      new PadCapture({ call: async () => ({}), focused: () => true }),
+      notify,
+    );
+    const session = await capture.start();
+    const event = { preventDefault: vi.fn() };
+    const input = {
+      type: "keyDown",
+      code,
+      key: "Alt",
+      alt: true,
+      control: false,
+      shift: false,
+      meta: false,
+      isAutoRepeat: false,
+      isComposing: false,
+      location: 1,
+      modifiers: ["alt"],
+    };
+    capture.input(event, input);
+    expect(notify).toHaveBeenLastCalledWith(
+      expect.objectContaining({ chord: "Alt" }),
+    );
+    capture.input(event, {
+      ...input,
+      code: "KeyV",
+      key: "√",
+      alt: false,
+      modifiers: [],
+    });
+    expect(notify).toHaveBeenLastCalledWith({
+      session,
+      active: true,
+      chord: "Alt+V",
+      physicalChord: "Alt+V",
+    });
+    capture.input(event, { ...input, type: "keyUp" });
+    expect(notify).toHaveBeenLastCalledWith({
+      session,
+      active: false,
+      reason: "stopped",
+    });
+    await capture.start();
+    capture.input(event, {
+      ...input,
+      code: "KeyV",
+      key: "v",
+      alt: false,
+      modifiers: [],
+    });
+    expect(notify).toHaveBeenLastCalledWith(
+      expect.objectContaining({ chord: "V" }),
+    );
+    capture.stop("blur");
+  },
+);

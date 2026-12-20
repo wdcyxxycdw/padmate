@@ -503,3 +503,21 @@ describe("the mouse is a key inside the window", () => {
     expect(c.idle()).toBe(true);
   });
 });
+
+it("chooses Option+V without starting a capture or pressing the shortcut", () => {
+  const platform = vi
+    .spyOn(window.navigator, "platform", "get")
+    .mockReturnValue("MacIntel");
+  try {
+    const api = editorAPIFixture();
+    render(<Draft />);
+    fireEvent.click(screen.getByText("手动设置快捷键"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "⌥ Option" }));
+    fireEvent.change(screen.getByLabelText("主键"), { target: { value: "V" } });
+    fireEvent.click(screen.getByText("应用快捷键"));
+    expect(press()).toMatchObject({ keys: "Alt+V" });
+    expect(api.captureStart).not.toHaveBeenCalled();
+  } finally {
+    platform.mockRestore();
+  }
+});
