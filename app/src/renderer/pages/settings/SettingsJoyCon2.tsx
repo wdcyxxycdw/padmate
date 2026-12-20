@@ -39,6 +39,8 @@ export function JoyCon2Section({
   api,
   language,
   autoConnect,
+  mouse,
+  onMouse,
   disabled,
   onAutoConnect,
 }: {
@@ -46,6 +48,8 @@ export function JoyCon2Section({
   language: Language;
   /** config.json's joycon2.autoConnect. */
   autoConnect: boolean;
+  mouse?: boolean;
+  onMouse?: (on: boolean) => void;
   /** config.json cannot be written now. */
   disabled: boolean;
   onAutoConnect: (on: boolean) => void;
@@ -175,6 +179,27 @@ export function JoyCon2Section({
             onChange={onAutoConnect}
           />
         </div>
+        {onMouse && (
+          <div className="row">
+            <div className="row-text">
+              <span className="row-title">
+                {t("光学鼠标模式", "Optical mouse mode")}
+              </span>
+              <span className="row-desc">
+                {t(
+                  "开启后重新连接手柄，导轨朝下滑动。点击和滚轮可在映射页设置。",
+                  "Reconnect after enabling. Slide the rail on a desk. Assign clicks and scrolling under Mapping.",
+                )}
+              </span>
+            </div>
+            <Switch
+              label={t("光学鼠标模式", "Optical mouse mode")}
+              checked={mouse === true}
+              disabled={disabled}
+              onChange={onMouse}
+            />
+          </div>
+        )}
         {status.known.map((entry) => (
           <div className="row" key={entry.serial}>
             <div className="row-text">

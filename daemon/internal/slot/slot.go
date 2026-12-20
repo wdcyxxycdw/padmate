@@ -432,6 +432,10 @@ func (s *Slot) handleInput(ev input.Event, now clock.Time) {
 		}
 		s.eng.Step(engine.Input{T: now, Kind: engine.InputButton, Control: c, Down: ev.Kind == input.ButtonDown})
 		s.updatePad(now)
+	case input.OpticalMotion:
+		if !s.Paused() && s.device != 0 && ev.Device == s.device {
+			s.keep(s.arb.Move(output.Owner{Slot: s.index, Gen: s.gen, Source: output.SourceDecl}, ev.DX, ev.DY))
+		}
 	case input.AxisMotion:
 		a, ok := control.ParseAxis(ev.Control)
 		if !ok {

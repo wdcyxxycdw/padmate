@@ -1197,3 +1197,46 @@ func (r *hubRig) liveID() DeviceID {
 	}
 	return 0
 }
+
+func TestOpticalMotionPerLink(t *testing.T) {
+	r := newRig(t, knownAuto)
+	r.h.setMouse(true)
+	var ids []jc2win.LinkID
+	for _, v := range []struct {
+		addr   uint64
+		side   jc2.Side
+		serial string
+	}{{addrL1, jc2.SideL, serL1}, {addrR1, jc2.SideR, serR1}} {
+		r.advertise(v.addr, v.side, true)
+		id := r.tr.connectList()[len(ids)].id
+		ev := connectedEvent(id, v.side, v.serial, nil)
+		ev.Info.Optical = true
+		r.feed(ev)
+		ids = append(ids, id)
+	}
+	r.take()
+	move := func(index int, level byte) []Event {
+		ev := reportEvent(ids[index], 1, 0, 2048, 2048, 0x20)
+		copy(ev.Report[9:], []byte{9, 0, 0xd1, 0xff, level})
+		r.feed(ev)
+		return r.take()
+	}
+	for _, i := range []int{0, 1} {
+		if got := move(i, 12); len(got) != 0 {
+			t.Fatal(got)
+		}
+	}
+	for _, i := range []int{0, 0, 1} {
+		got := move(i, 12)
+		if len(got) != 1 || got[0].Kind != OpticalMotion || got[0].DX != 3 || got[0].DY != -15 {
+			t.Fatalf("hand %d: %+v", i, got)
+		}
+	}
+	if got := move(0, 255); len(got) != 0 {
+		t.Fatal(got)
+	}
+	r.h.setMouse(false)
+	if got := move(1, 10); len(got) != 0 {
+		t.Fatal(got)
+	}
+}

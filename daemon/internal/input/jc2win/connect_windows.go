@@ -209,6 +209,7 @@ func (t *Transport) open(l *link) (info LinkInfo, err error) {
 		gate: g, replies: l.replies, cancel: l.cancel, down: l.down, log: l.log,
 		side: l.side, player: l.player, timeout: replyTimeout, spacing: commandSpacing,
 	}
+	h.SetMouse(t.optical.Load())
 	if info, err = h.run(); err != nil {
 		return info, fmt.Errorf("start-up commands: %w", err)
 	}

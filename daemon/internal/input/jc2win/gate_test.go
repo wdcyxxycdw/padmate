@@ -357,3 +357,23 @@ func TestFormatAddr(t *testing.T) {
 		t.Errorf("FormatAddr = %q", got)
 	}
 }
+
+func TestWindowsOpticalHandshake(t *testing.T) {
+	for _, on := range []bool{false, true} {
+		h, rec, _ := newHandshake(nil)
+		h.optical = on
+		info, err := h.run()
+		if err != nil || info.Optical != on {
+			t.Fatalf("on=%v: %+v, %v", on, info, err)
+		}
+		mask := byte(3)
+		if on {
+			mask = 19
+		}
+		for i, sub := range []byte{2, 4} {
+			if got := rec.writes[i+4]; !bytes.Equal(got, []byte{12, 145, 1, sub, 0, 4, 0, 0, mask, 0, 0, 0}) {
+				t.Fatalf("unexpected feature request %x", got)
+			}
+		}
+	}
+}

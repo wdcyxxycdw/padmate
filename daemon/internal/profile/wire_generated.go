@@ -139,6 +139,7 @@ type wireConfig struct {
 
 type wireConfigJoycon2 struct {
 	AutoConnect *bool `json:"autoConnect"`
+	Mouse       bool  `json:"mouse"`
 }
 
 type wireConfigRule struct {

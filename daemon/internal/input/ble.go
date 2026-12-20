@@ -35,6 +35,7 @@ var (
 
 // JoyCon2Options turns on the Joy-Con 2 backend (Options.JoyCon2).
 type JoyCon2Options struct {
+	Mouse bool
 	// Known are the remembered controllers (the settings of padmated).
 	Known []KnownJoyCon2
 	// AutoConnect connects to the remembered controllers whenever one
@@ -73,6 +74,7 @@ func (s *Source) startJoyCon2() {
 		return
 	}
 	s.joy = newJoyCon2Hub(joyCon2Config{
+		Mouse:       o.Mouse,
 		Transport:   tr,
 		Emit:        s.emit,
 		Known:       o.Known,
@@ -248,4 +250,10 @@ func (s *Source) JoyCon2Status() (JoyCon2Status, error) {
 		return nil
 	})
 	return st, err
+}
+
+// JoyCon2SetMouse stops movement immediately when disabled. Enabling
+// the sensor on an existing buttons-only link requires reconnecting.
+func (s *Source) JoyCon2SetMouse(on bool) error {
+	return s.doJoyCon2(func(h *joyCon2Hub, _ time.Duration) error { h.setMouse(on); return nil })
 }

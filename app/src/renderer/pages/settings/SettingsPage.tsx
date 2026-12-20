@@ -462,6 +462,13 @@ export function SettingsPage({
             api={store.getState().api}
             language={language}
             autoConnect={joyCon2AutoConnect(parsed)}
+            mouse={parsed?.joycon2?.mouse === true}
+            onMouse={(mouse) =>
+              void write((source) => ({
+                ...source,
+                joycon2: { ...source.joycon2, mouse },
+              }))
+            }
             disabled={disabled}
             onAutoConnect={(on) =>
               void write((source) => setJoyCon2AutoConnect(source, on))

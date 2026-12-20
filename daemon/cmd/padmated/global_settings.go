@@ -169,6 +169,11 @@ func (r *liveRun) applyJoyCon2(next profile.JoyCon2Settings) error {
 	if !r.joyCon2Available() {
 		return nil
 	}
+	if src, ok := r.joyCon2Src().(interface{ JoyCon2SetMouse(bool) error }); ok {
+		if err := src.JoyCon2SetMouse(next.Mouse); err != nil {
+			return err
+		}
+	}
 	if err := r.joyCon2Src().JoyCon2SetAutoConnect(next.AutoConnect); err != nil {
 		return fmt.Errorf("joy-con 2 auto-connect not applied: %w", err)
 	}

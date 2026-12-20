@@ -493,6 +493,7 @@ func startLive(ctx context.Context, cfg liveConfig) (run *liveRun, err error) {
 	var joy *input.JoyCon2Options
 	if (cfg.open == nil && opts.fakeInput != "ipc") || cfg.joyCon2 {
 		joy = &input.JoyCon2Options{
+			Mouse:       opts.settings != nil && opts.settings.JoyCon2.Mouse,
 			Known:       joyCon2Known(opts.memory, log),
 			AutoConnect: opts.settings == nil || opts.settings.JoyCon2.AutoConnect,
 			OnRemember: func(k input.KnownJoyCon2) {

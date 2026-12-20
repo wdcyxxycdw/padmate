@@ -121,9 +121,12 @@ const (
 	// written to traces (WriteEvent) and never dropped; a newer one of the same
 	// device replaces one that still waits.
 	DeviceRemapped
+	// OpticalMotion is a transient relative delta, never replayed as state.
+	OpticalMotion
 )
 
 var eventKindNames = [...]string{
+	OpticalMotion:  "optical",
 	DeviceAdded:    "added",
 	DeviceRemoved:  "removed",
 	ButtonDown:     "down",
@@ -162,7 +165,8 @@ type Event struct {
 	Control string
 	// Value is the axis position for AxisMotion: -32768..32767 for the
 	// sticks, 0..32767 for the triggers.
-	Value int16
+	Value  int16
+	DX, DY int32
 	// Info describes the device, for DeviceAdded and DeviceRemapped.
 	Info *DeviceInfo
 	// AssignedKey is routing metadata attached by supervisor to an assigned

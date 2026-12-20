@@ -139,11 +139,13 @@ const (
 
 // jc2Link is one connection to a Joy-Con 2.
 type jc2Link struct {
-	id    jc2win.LinkID
-	addr  uint64
-	side  jc2.Side
-	phase linkPhase
-	since time.Duration // when the phase began
+	optical bool
+	pointer jc2.Pointer
+	id      jc2win.LinkID
+	addr    uint64
+	side    jc2.Side
+	phase   linkPhase
+	since   time.Duration // when the phase began
 	// candidate is set on the connection that the pairing window started: it
 	// is remembered once it is up.
 	candidate bool
@@ -184,6 +186,7 @@ type jc2Device struct {
 
 // joyCon2Config is what newJoyCon2Hub needs.
 type joyCon2Config struct {
+	Mouse     bool
 	Transport JoyCon2Transport
 	// Emit receives the events, in order: Source.emit on T-input.
 	Emit func(Event)
@@ -206,6 +209,7 @@ type joyCon2Config struct {
 // joyCon2Hub is the manager. Its methods must be called from one goroutine;
 // none blocks.
 type joyCon2Hub struct {
+	mouse      bool
 	tr         JoyCon2Transport
 	emit       func(Event)
 	onRemember func(KnownJoyCon2)
@@ -252,6 +256,7 @@ func newJoyCon2Hub(c joyCon2Config) *joyCon2Hub {
 		h.log = slog.New(slog.DiscardHandler)
 	}
 	h.known = dedupeKnown(c.Known)
+	h.setMouse(c.Mouse)
 	h.syncScan()
 	return h
 }
@@ -462,6 +467,7 @@ func (h *joyCon2Hub) connected(ev jc2win.Event, now time.Duration) {
 	}
 	user, _ := jc2.ParseUserStick(ev.Info.UserStick)
 	factory, _ := jc2.ParseFactoryStick(ev.Info.FactoryStick)
+	l.optical = ev.Info.Optical
 	l.cal = jc2.ChooseStick(user, factory)
 	l.serial, l.firmware = serial, ev.Info.Firmware
 	l.paramsRequest, l.params = ev.Info.ParamsRequest, ev.Info.Params
@@ -527,6 +533,15 @@ func (h *joyCon2Hub) report(ev jc2win.Event, now time.Duration) {
 	}
 	if dev := l.dev; dev != nil && dev.live {
 		h.emitDiff(dev, now)
+		if wasDormant {
+			l.pointer = jc2.Pointer{}
+		}
+		if h.mouse && l.optical {
+			dx, dy := l.pointer.Step(jc2.OpticalOf(ev.Report), 0.32)
+			if dx != 0 || dy != 0 {
+				h.emit(Event{Time: uint64(now), Device: dev.id, Kind: OpticalMotion, DX: dx, DY: dy})
+			}
+		}
 		h.updatePower(dev, now)
 	}
 	h.stamp = 0
@@ -1150,4 +1165,16 @@ func (h *joyCon2Hub) Close(now time.Duration) {
 	h.closed = true
 	h.devs, h.links = nil, nil
 	h.tr.Close()
+}
+
+func (h *joyCon2Hub) setMouse(on bool) {
+	if t, ok := h.tr.(interface{ SetMouse(bool) }); ok {
+		t.SetMouse(on)
+	}
+	h.mouse = on
+	if !on {
+		for _, l := range h.links {
+			l.pointer = jc2.Pointer{}
+		}
+	}
 }

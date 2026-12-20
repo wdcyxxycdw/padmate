@@ -155,6 +155,7 @@ type Event struct {
 
 // LinkInfo is what the start-up conversation learned about a controller.
 type LinkInfo struct {
+	Optical  bool
 	Side     jc2.Side
 	Firmware [3]byte // major, minor, patch; zero when the reply never came
 	// InfoBlock, FactoryStick and UserStick are the data of the flash

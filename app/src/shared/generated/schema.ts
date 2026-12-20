@@ -478,6 +478,7 @@ export type ConfigFeedback = {
 
 export type ConfigJoycon2 = {
   "autoConnect"?: boolean;
+  "mouse"?: boolean;
 };
 
 export type ConfigOutput = {
